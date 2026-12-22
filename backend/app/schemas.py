@@ -123,13 +123,18 @@ class InformationGraphicParameters(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    variant: Literal["number_list", "comparison", "flow"]
+    variant: Literal["number_list", "comparison", "flow", "timeline"]
     headline: str = Field(min_length=1, max_length=48)
     items: list[str] = Field(min_length=1, max_length=4)
     accent_color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
 
     @model_validator(mode="after")
     def validate_item_count(self) -> "InformationGraphicParameters":
+        if self.variant == "timeline":
+            if len(self.items) != 2 or any(not item.strip() or len(item) > 6 for item in self.items):
+                raise ValueError("timeline requires two short labels in near-to-far order (1–6 characters)")
+            if self.items[0].strip() == self.items[1].strip():
+                raise ValueError("timeline labels must be distinct")
         if self.variant in {"comparison", "flow"} and len(self.items) < 2:
             raise ValueError(f"{self.variant} information graphics require at least two items")
         return self

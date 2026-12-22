@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 
-from .schemas import AnimationPlan, Transcript
+from .schemas import Animation, AnimationPlan, InformationGraphicParameters, Transcript
 
 
 class PlanningRuleError(ValueError):
@@ -19,6 +19,40 @@ def _contains(start_ms: int, end_ms: int, container_start_ms: int, container_end
 
 def _is_bound_to_interval(start_ms: int, end_ms: int, intervals: Iterable[tuple[int, int]]) -> bool:
     return any(_contains(start_ms, end_ms, interval_start, interval_end) for interval_start, interval_end in intervals)
+
+
+def timeline_word_starts(animation: Animation, transcript: Transcript) -> list[int]:
+    """Resolve near/far labels in display order, even when the far label is spoken first."""
+    params = animation.parameters
+    if not isinstance(params, InformationGraphicParameters) or params.variant != "timeline":
+        raise PlanningRuleError("expected a timeline graphic")
+    words = [
+        (word.start_ms, word.end_ms, token)
+        for segment in transcript.segments for word in segment.words
+        if animation.start_ms <= word.start_ms and word.end_ms <= animation.end_ms
+        and (token := word.text.strip().strip("，。、！？,.!?"))
+    ]
+    intervals = []
+    for label in params.items:
+        matches = []
+        for index, (start, _, _) in enumerate(words):
+            phrase = ""
+            for i in range(index, len(words)):
+                if i > index and words[i][0] - words[i - 1][1] >= 600:
+                    break
+                phrase += words[i][2]
+                if phrase == label.strip():
+                    matches.append((start, words[i][1]))
+                    break
+                if not label.strip().startswith(phrase):
+                    break
+        if len(matches) != 1:
+            raise PlanningRuleError(f"{animation.id} timeline labels must each match one spoken phrase")
+        intervals.append(matches[0])
+    first, second = sorted(intervals)
+    if first[1] > second[0] or animation.end_ms - second[0] < 500:
+        raise PlanningRuleError(f"{animation.id} timeline needs separate anchors and 500 ms for both labels")
+    return [start for start, _ in intervals]
 
 
 def validate_animation_plan(plan: AnimationPlan, transcript: Transcript) -> AnimationPlan:
@@ -81,6 +115,9 @@ def validate_animation_plan(plan: AnimationPlan, transcript: Transcript) -> Anim
             raise PlanningRuleError(
                 f"{animation.id} must be fully contained in one transcript word or segment"
             )
+
+        if isinstance(animation.parameters, InformationGraphicParameters) and animation.parameters.variant == "timeline":
+            timeline_word_starts(animation, transcript)
 
     for semantic_segment in plan.semantic_segments:
         if not _is_bound_to_interval(semantic_segment.start_ms, semantic_segment.end_ms, grounded_segment_intervals):

@@ -4,6 +4,7 @@ import {KeywordPop} from './KeywordPop';
 import {QuoteCard} from './QuoteCard';
 import {MediaVisual} from './MediaVisual';
 import {KnowledgeInfographic} from './KnowledgeInfographic';
+import {TimeComparison} from './TimeComparison';
 import {DynamicSubtitles} from './DynamicSubtitles';
 import {ChineseFontLoader} from './ChineseFontLoader';
 import type {AnimationOverlayProps} from './types';
@@ -17,7 +18,10 @@ export const AnimationOverlay: React.FC<AnimationOverlayProps> = (props) => <Chi
       return <QuoteCard key={animation.id} {...animation.parameters} start_ms={animation.start_ms} end_ms={animation.end_ms} width={props.width} height={props.height} />;
     }
     if (animation.type === 'info_graphic') {
-      return <KnowledgeInfographic key={animation.id} {...animation.parameters} start_ms={animation.start_ms} end_ms={animation.end_ms} width={props.width} height={props.height} />;
+      const layout = {start_ms: animation.start_ms, end_ms: animation.end_ms, width: props.width, height: props.height};
+      return animation.parameters.variant === 'timeline'
+        ? <TimeComparison key={animation.id} {...animation.parameters} {...layout} />
+        : <KnowledgeInfographic key={animation.id} {...animation.parameters} {...layout} />;
     }
     const asset = props.mediaAssets?.find((candidate) => candidate.asset_id === animation.parameters.asset_id);
     const placement = props.mediaPlacements?.find((candidate) => candidate.animation_id === animation.id);

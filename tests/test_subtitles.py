@@ -127,12 +127,12 @@ def test_fallback_titles_keep_original_plan_and_respect_manual_edits():
     title.selection_reason = "fact_safe_transcript_emphasis_no_evidence"
     title.trigger_text = title.parameters.text = "第三个就是去设想这个事情是如果"
     before = plan.model_dump()
-    assert renderer_animations(plan, [])[0]["parameters"]["text"] == "第三点"
+    assert renderer_animations(plan, [], create_mock_transcript())[0]["parameters"]["text"] == "第三点"
     assert plan.model_dump() == before
     title.trigger_text = title.parameters.text = "会对这个事有什么影响而不是说如"
     cues = build_dynamic_subtitle_cues(_spoken("会对这个事有什么影响"), plan)
-    assert [a["type"] for a in renderer_animations(plan, cues)] == ["media_visual"]
+    assert [a["type"] for a in renderer_animations(plan, cues, create_mock_transcript())] == ["media_visual"]
     title.parameters.text = "我的标题"
-    assert renderer_animations(plan, cues)[0]["parameters"]["text"] == "我的标题"
+    assert renderer_animations(plan, cues, create_mock_transcript())[0]["parameters"]["text"] == "我的标题"
     title.trigger_text = title.parameters.text = "接下来如果"
-    assert [a["type"] for a in renderer_animations(plan, [])] == ["media_visual"]
+    assert [a["type"] for a in renderer_animations(plan, [], create_mock_transcript())] == ["media_visual"]

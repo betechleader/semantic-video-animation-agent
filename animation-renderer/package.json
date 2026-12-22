@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/keywordMotion.test.mjs",
+    "test": "node --experimental-strip-types --test tests/keywordMotion.test.mjs tests/timelineMotion.test.mjs",
     "build": "remotion bundle src/index.ts",
     "render": "remotion render src/index.ts KeywordPop"
   },

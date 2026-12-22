@@ -6,7 +6,8 @@ import os
 from pathlib import Path
 import re
 
-from .schemas import AnimationPlan, Transcript, TranscriptSegment
+from .planning_rules import timeline_word_starts
+from .schemas import AnimationPlan, InformationGraphicParameters, Transcript, TranscriptSegment
 
 
 @dataclass(frozen=True)
@@ -225,11 +226,13 @@ def _fallback_title(trigger: str) -> str | None:
     return clause
 
 
-def renderer_animations(plan: AnimationPlan, cues: list[dict]) -> list[dict]:
+def renderer_animations(plan: AnimationPlan, cues: list[dict], transcript: Transcript) -> list[dict]:
     """Adapt automatic titles for display without modifying the approved plan."""
     rendered = []
     for animation in plan.animations:
         payload = animation.model_dump()
+        if isinstance(animation.parameters, InformationGraphicParameters) and animation.parameters.variant == "timeline":
+            payload["parameters"]["item_start_ms"] = timeline_word_starts(animation, transcript)
         if animation.type == "keyword_pop":
             trigger = re.sub(r"\s+", "", animation.trigger_text)
             title = animation.parameters.text

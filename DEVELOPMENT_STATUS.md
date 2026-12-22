@@ -1,8 +1,15 @@
 # Development Status
 
+## P12.3 Word-timed timeline graphic
+
+- Implemented `info_graphic` variant `timeline` in the standard plan validation and Remotion rendering path. The reviewer supplies two spoken labels in near-to-far order. The backend derives both start times from the transcript, including phrases split across several ASR words. Ambiguous, overlapping or missing anchors and insufficient shared reading time are rejected.
+- Added a responsive SVG axis with progressive ticks and endpoint pulses. The two labels reveal in spoken order. Agent evidence checks are unchanged. Automatic template selection is planned for P12.4.
+- Local verification used stored word timings and existing audio, with no new model inference. The 6 s before/after clips have identical subtitle cues. Both MP4 exports decoded, a 1280 × 720 overlay still was inspected, and the backend's `render_and_composite` independently produced a 165-frame 5.5 s portrait clip with audio and the expected anchors. See the [walkthrough and samples](MOTION_GUIDE.md).
+- Local full Python suite passed (198 tests in 137.06 s). The first run placed pytest fixtures inside storage, invalidating one outside-storage test. A fresh fixture directory under the repository pytest cache resolved that setup issue without changing that test. Renderer tests passed (7), as did focused Ruff checks, TypeScript and `npm.cmd run build -- --out-dir=../storage/p12-timeline/build`. Remote CI was not run.
+
 ## P12.2 Dynamic subtitle layout and automatic title cleanup
 
-- P12.1 was pushed to origin/main as `51ab426`. P12.2 is a separate local change.
+- P12.1 was pushed to origin/main as `51ab426`. P12.2 was committed locally as `5fbd162`.
 - The dynamic caption builder scores word boundaries, splits at long pauses, and limits emphasis to a short phrase matched inside its spoken interval. The renderer honors an optional line break and keeps the text stationary during highlighting.
 - The render path shortens verbatim evidence fallback titles to ordinals or complete clauses and omits redundant copies. Stored plans, original timing, factual checks and ASS sidecar generation are unchanged.
 - 24 focused Python tests and 2 real Mock end-to-end tests passed. Renderer tests passed (4), TypeScript and focused Ruff checks passed, and `npm.cmd run build -- --out-dir=../storage/p12-captions/build` succeeded. Full Python suite and remote CI were not checked for this change.

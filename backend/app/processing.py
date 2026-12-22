@@ -171,7 +171,7 @@ def render_and_composite_video(
         raise ProcessingError(f"Final animation plan validation failed: {exc}") from exc
     cues = build_dynamic_subtitle_cues(transcript, plan)
     props = {
-        "animations": renderer_animations(plan, cues),
+        "animations": renderer_animations(plan, cues, transcript),
         "mediaAssets": renderer_media_assets(safe_dir, plan),
         "mediaPlacements": [placement.model_dump() for placement in plan.media_placements],
         "subtitleCues": cues,
