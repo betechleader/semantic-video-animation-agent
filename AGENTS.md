@@ -28,3 +28,7 @@ Build a local Chinese talking-head video semantic-animation pipeline. The curren
 ## Done definition
 
 Run the relevant Python tests and renderer build, update planning/status documents, and report actual results without claiming unavailable local-model capabilities.
+
+## Feature walkthroughs
+
+After each feature, explain it in beginner-friendly Chinese. Use one concrete example to show the visible change, where the feature fits in the pipeline, how data moves through the key files and functions, the underlying principle, actual verification and limitations, and one small experiment the user can try. For the motion design roadmap, also append this walkthrough to `MOTION_GUIDE.md`.

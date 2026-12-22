@@ -44,3 +44,16 @@ Stages 10, 10A, 10B, 10C, 10D, 10E, 10F, and 10G are complete. The site now open
 | P9 MCP tool service | COMPLETED |
 | P10 Production task execution and deployment | COMPLETED |
 | P11 Evidence-based multi-Agent experiment | COMPLETED |
+
+## P12 Motion design roadmap
+
+See [口播动效升级提纲与入门指南](MOTION_GUIDE.md) for the example, architecture walkthrough, and acceptance checks.
+
+| Phase | Status |
+|---|---|
+| P12.1 Compare text entrance, emphasis, and exit on the same short clip | COMPLETED |
+| P12.2 Improve phrase boundaries, title copy, and subtitle layout | PLANNED |
+| P12.3 Prototype a word-timed animated timeline graphic | PLANNED |
+| P12.4 Select visuals automatically and preserve evidence checks | PLANNED |
+| P12.5 Reuse motion components and visual styles | PLANNED |
+| P12.6 Preview and adjust individual segments in the existing editor | PLANNED |

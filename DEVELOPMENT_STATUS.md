@@ -1,5 +1,14 @@
 # Development Status
 
+## P12.1 Keyword motion
+
+- Replaced the spring zoom in `KeywordPop` with a masked rise, an SVG underline and a soft exit. Existing `keyword_pop_v1` inputs still work. The plan color now controls the underline and the text is warm white. Cues shorter than 800 ms use less travel and draw the line during entry.
+- Added frame-based tests and a renderer CI test step. Local `npm.cmd test` passed all 4 tests. `npx.cmd tsc --noEmit` and `npm.cmd run build -- --out-dir=../storage/p12-motion/final-build` succeeded.
+- The focused Python run covering `test_remotion_props.py`, `test_quality.py`, `test_subtitles.py` and `test_end_to_end.py` passed all 14 tests in 105.75 seconds, including standard and Agent Mock rendering. The full suite and remote CI were not run.
+- Rendered three excerpts from one prior local portrait task using its saved transcript timings and plan. Both `storage/p12-motion/comparison.mp4` and `storage/p12-motion/new.mp4` decoded successfully with 360 frames and 12 seconds of audio. These local samples are ignored by Git. See the [walkthrough](MOTION_GUIDE.md) for the frame calculations. P12.2 remains planned.
+
+## P11 historical baseline
+
 - Current branch: `main`
 - Current commit before this work: `ad7d2e7 增加有评测依据的多Agent实验`
 - Current stage: P11, evidence-based multi-Agent experiment - explicitly accepted and approved for commit.
