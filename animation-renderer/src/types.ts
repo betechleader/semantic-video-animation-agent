@@ -68,7 +68,7 @@ export type MediaPlacement = {
 };
 
 export type SubtitleWord = {text: string; start_ms: number; end_ms: number; emphasized: boolean};
-export type SubtitleCue = {start_ms: number; end_ms: number; words: SubtitleWord[]};
+export type SubtitleCue = {start_ms: number; end_ms: number; words: SubtitleWord[]; line_break?: number};
 
 export type AnimationOverlayProps = {
   animations: RendererAnimation[];

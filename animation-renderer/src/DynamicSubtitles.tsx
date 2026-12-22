@@ -1,25 +1,43 @@
 import React from 'react';
-import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {useCurrentFrame, useVideoConfig} from 'remotion';
 import type {SubtitleCue} from './types';
 
-export const DynamicSubtitles: React.FC<{cues?: SubtitleCue[]; width: number}> = ({cues = [], width}) => {
+type Props = {cues?: SubtitleCue[]; width: number; height: number};
+
+export const DynamicSubtitles: React.FC<Props> = ({cues = [], width, height}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const nowMs = Math.round((frame / fps) * 1000);
-  const cue = cues.find((candidate) => nowMs >= candidate.start_ms && nowMs < candidate.end_ms);
+  const nowMs = Math.round(frame * 1000 / fps);
+  const cue = cues.find(c => nowMs >= c.start_ms && nowMs < c.end_ms);
   if (!cue) return null;
-  const localFrame = Math.max(0, frame - Math.round((cue.start_ms / 1000) * fps));
-  const enter = spring({fps, frame: localFrame, config: {damping: 18, stiffness: 170, mass: 0.65}});
-  const opacity = interpolate(enter, [0, 0.16, 1], [0, 1, 1], {extrapolateRight: 'clamp'});
-  const translateY = interpolate(enter, [0, 1], [20, 0], {extrapolateRight: 'clamp'});
-  const fontSize = Math.max(31, Math.min(72, Math.round(width / 11.5)));
-  return <div style={{position: 'absolute', left: '7%', right: '7%', bottom: '6.2%', color: '#fff', fontFamily: 'KnowledgeChinese, Microsoft YaHei, PingFang SC, sans-serif', fontSize, fontWeight: 800, lineHeight: 1.26, textAlign: 'center', opacity, transform: `translateY(${translateY}px)`, textShadow: '-2px -2px 0 rgba(0,0,0,.92), 2px -2px 0 rgba(0,0,0,.92), -2px 2px 0 rgba(0,0,0,.92), 2px 2px 0 rgba(0,0,0,.92), 0 5px 11px rgba(0,0,0,0.78)', letterSpacing: '0.02em', zIndex: 20}}>
-    {cue.words.map((word, index) => {
-      const active = nowMs >= word.start_ms && nowMs < word.end_ms;
-      const wordFrame = Math.max(0, frame - Math.round((word.start_ms / 1000) * fps));
-      const pop = word.emphasized ? spring({fps, frame: wordFrame, config: {damping: 10, stiffness: 220, mass: 0.45}}) : 1;
-      const emphasis = word.emphasized || active;
-      return <span key={`${word.start_ms}-${index}`} style={{display: 'inline-block', margin: '0 .025em', color: word.emphasized ? '#FFD400' : '#FFFFFF', transform: `scale(${emphasis ? 0.96 + pop * 0.12 : 1})`, filter: word.emphasized ? 'drop-shadow(0 2px 0 #402600)' : undefined}}>{word.text}</span>;
-    })}
+
+  // Keep the full line stationary when an individual word becomes active.
+  const lines = cue.line_break
+    ? [cue.words.slice(0, cue.line_break), cue.words.slice(cue.line_break)]
+    : [cue.words];
+  const longest = Math.max(...lines.map(line => Array.from(line.map(w => w.text).join('')).length));
+  // Old props may lack line_break. Let the browser balance those captions.
+  const columns = Math.min(12, Math.max(10, longest));
+  const fontSize = Math.floor(Math.min(72, height * .075, width * .84 / (columns * 1.04)));
+  const progress = Math.min(1, (nowMs - cue.start_ms) / 140);
+  const offset = (1 - progress) ** 2;
+
+  return <div style={{
+    position: 'absolute', inset: 'auto 0 0', zIndex: 20, textAlign: 'center',
+    padding: '1.6em 7% ' + height * .062 + 'px',
+    background: 'linear-gradient(transparent, rgba(5, 14, 26, .38) 55%, rgba(5, 14, 26, .46))',
+    fontFamily: 'KnowledgeChinese, Microsoft YaHei, PingFang SC, sans-serif',
+    fontSize, fontWeight: 600, lineHeight: 1.32, letterSpacing: '.02em',
+    textShadow: '0 .035em .09em rgba(0,0,0,.9), 0 0 .24em rgba(0,0,0,.55)',
+    overflowWrap: 'anywhere', textWrap: 'balance',
+  }}>
+    <div style={{opacity: 1 - .35 * offset, transform: `translateY(${offset * .16}em)`}}>
+      {lines.map((line, row) => <div key={row}>
+        {line.map((word, i) => {
+          const spoken = word.emphasized && nowMs >= word.start_ms;
+          return <span key={i} style={{color: spoken ? '#FFDD68' : '#FFFDF7'}}>{word.text}</span>;
+        })}
+      </div>)}
+    </div>
   </div>;
 };

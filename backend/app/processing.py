@@ -16,7 +16,7 @@ from .process_control import process_registry
 from .planning_rules import PlanningRuleError, validate_animation_plan
 from .quality import QualityValidationError, validate_animation_safe_areas, verify_output_quality, verify_overlay_has_alpha, write_quality_report
 from .schemas import AnimationPlan, Transcript, VideoMetadata
-from .subtitles import build_dynamic_subtitle_cues, renderer_font_data_uri, write_ass
+from .subtitles import build_dynamic_subtitle_cues, renderer_animations, renderer_font_data_uri, write_ass
 from .video import ensure_storage_path
 
 
@@ -169,11 +169,12 @@ def render_and_composite_video(
         validate_animation_plan(plan, transcript)
     except PlanningRuleError as exc:
         raise ProcessingError(f"Final animation plan validation failed: {exc}") from exc
+    cues = build_dynamic_subtitle_cues(transcript, plan)
     props = {
-        "animations": [animation.model_dump() for animation in plan.animations],
+        "animations": renderer_animations(plan, cues),
         "mediaAssets": renderer_media_assets(safe_dir, plan),
         "mediaPlacements": [placement.model_dump() for placement in plan.media_placements],
-        "subtitleCues": build_dynamic_subtitle_cues(transcript, plan),
+        "subtitleCues": cues,
         "fontDataUri": renderer_font_data_uri(),
         "width": metadata.width, "height": metadata.height,
         "fps": metadata.frame_rate, "durationInFrames": max(1, round(metadata.duration_seconds * metadata.frame_rate)),

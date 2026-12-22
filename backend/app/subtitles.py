@@ -116,45 +116,137 @@ def _subtitle_normalize(text: str) -> str:
     return re.sub(r"[^\w\u4e00-\u9fff]+", "", text).lower()
 
 
-def build_dynamic_subtitle_cues(transcript: Transcript, plan: AnimationPlan) -> list[dict]:
-    """Build short phrase cues with word-level emphasis for the Remotion overlay.
+_CUE_LIMIT = 18
+_LINE_LIMIT = 10
+# These are soft boundaries. Keep each ASR word and its original timing intact.
+_JOINED = (
+    "里面", "视频", "文化", "创新", "创新性", "博主", "自媒体", "方法", "未来", "事情",
+    "明天", "之后", "影响", "已经", "发生", "什么", "各种各样", "接触", "一个",
+)
+_PROTECTED_CUTS = [(term[:i], term[i:]) for term in _JOINED for i in range(1, len(term))]
 
-    Captions remain transcript-derived.  Planner triggers only influence the
-    appearance of matching words; they never create new spoken text.
-    """
-    emphasis_triggers = {
-        _subtitle_normalize(animation.trigger_text)
-        for animation in plan.animations
-        if animation.type in {"keyword_pop", "quote_card", "info_graphic"}
-    }
-    cues: list[dict] = []
-    # Keep a complete short ASR phrase in one visual window. The former
-    # 1.6-second hard cut split character-level words such as "博/主" across
-    # consecutive captions even though the full phrase comfortably fits.
-    max_phrase_chars = 18
-    for segment in transcript.segments:
-        phrase_words = []
-        phrase_chars = 0
-        for word in segment.words:
-            clean = word.text.strip()
-            if not clean:
-                continue
-            normalized = _subtitle_normalize(clean)
-            emphasized = bool(normalized and any(normalized in trigger or trigger in normalized for trigger in emphasis_triggers))
-            phrase_words.append({
-                "text": clean, "start_ms": word.start_ms, "end_ms": word.end_ms, "emphasized": emphasized,
-            })
-            phrase_chars += len(normalized or clean)
-            if phrase_chars >= max_phrase_chars:
-                cues.append({
-                    "start_ms": phrase_words[0]["start_ms"], "end_ms": phrase_words[-1]["end_ms"], "words": phrase_words,
-                })
-                phrase_words, phrase_chars = [], 0
-        if phrase_words:
-            cues.append({
-                "start_ms": phrase_words[0]["start_ms"], "end_ms": phrase_words[-1]["end_ms"], "words": phrase_words,
-            })
+
+def _phrase_break(words: list[dict], limit: int, total: int) -> int:
+    """Score whole-word cuts by balance, pauses and Chinese phrase boundaries."""
+    target = total / ((total + limit - 1) // limit)
+    candidates = []
+    left = ""
+    for i, word in enumerate(words[:-1], 1):
+        left += word["text"]
+        if len(left) > limit:
+            break
+        right = "".join(w["text"] for w in words[i:i + 5])
+        score = abs(len(left) - target)
+        if min(len(left), total - len(left)) < 3:
+            score += 20
+        if total <= 2 * limit and total - len(left) > limit:
+            score += 8
+        if left.endswith(tuple("，。？！；：、,.?!")) or right.startswith(("而不是", "但是", "然后", "和接触", "可以", "如果")):
+            score -= 3
+        if right.startswith(tuple("，。？！；：、,.?!的了着过吗呢")):
+            score += 5
+        if any(left.endswith(a) and right.startswith(b) for a, b in _PROTECTED_CUTS):
+            score += 10
+        if re.search(r"[0-9一二两三四五六七八九十]$", left) and right.startswith(tuple("0123456789种个年月天次点件")):
+            score += 10
+        if right.startswith(("视频", "已经", "和接触")) or left.endswith(("方法是", "个是")):
+            score -= 2
+        pause = words[i]["start_ms"] - word["end_ms"]
+        score -= min(3, max(0, pause) / 100)
+        candidates.append((score, i))
+    return min(candidates)[1] if candidates else 1
+
+
+def _caption_windows(words: list[dict]) -> list[dict]:
+    cues = []
+    remaining = sum(len(w["text"]) for w in words)
+    while words:
+        count = len(words) if remaining <= _CUE_LIMIT else _phrase_break(words, _CUE_LIMIT, remaining)
+        group, words = words[:count], words[count:]
+        size = sum(len(w["text"]) for w in group)
+        remaining -= size
+        cue = {"start_ms": group[0]["start_ms"], "end_ms": group[-1]["end_ms"], "words": group}
+        if size > _LINE_LIMIT and len(group) > 1:
+            cue["line_break"] = _phrase_break(group, _LINE_LIMIT, size)
+        cues.append(cue)
     return cues
+
+
+def build_dynamic_subtitle_cues(transcript: Transcript, plan: AnimationPlan) -> list[dict]:
+    """Highlight a complete short trigger only at its actual spoken occurrence."""
+    triggers = [
+        (a.start_ms, a.end_ms, _subtitle_normalize(a.trigger_text))
+        for a in plan.animations if a.type in {"keyword_pop", "quote_card", "info_graphic"}
+    ]
+    cues = []
+    for segment in transcript.segments:
+        words = [
+            {"text": w.text.strip(), "start_ms": w.start_ms, "end_ms": w.end_ms, "emphasized": False}
+            for w in segment.words if w.text.strip()
+        ]
+        for start, end, trigger in triggers:
+            if not 2 <= len(trigger) <= 8 or start >= segment.end_ms or end <= segment.start_ms:
+                continue
+            active = [w for w in words if w["start_ms"] < end and w["end_ms"] > start]
+            tokens = [_subtitle_normalize(w["text"]) for w in active]
+            # Only match whole tokens. A single ASR token can contain a full sentence.
+            for i, token in enumerate(tokens):
+                if not token or not trigger.startswith(token):
+                    continue
+                phrase = ""
+                for j in range(i, len(tokens)):
+                    phrase += tokens[j]
+                    if not trigger.startswith(phrase):
+                        break
+                    if phrase == trigger:
+                        for k in range(i, j + 1):
+                            active[k]["emphasized"] = bool(tokens[k])
+                        break
+                if phrase == trigger:
+                    break
+        # A long silence should not leave a previous phrase frozen on screen.
+        first = 0
+        for i in range(1, len(words)):
+            if words[i]["start_ms"] - words[i - 1]["end_ms"] >= 600:
+                cues.extend(_caption_windows(words[first:i]))
+                first = i
+        cues.extend(_caption_windows(words[first:]))
+    return cues
+
+
+def _fallback_title(trigger: str) -> str | None:
+    """Use an ordinal or a complete clause, never a fragment of a rejected factual card."""
+    ordinal = re.match(r"^第([一二三四五六七八九十0-9]+)(?:个|点|步|种)", trigger)
+    if ordinal:
+        return ordinal.group(0) if not ordinal.group(0).endswith("个") else f"第{ordinal[1]}点"
+    clause = re.split(r"而不是|[，。！？]", trigger, maxsplit=1)[0]
+    if not 2 <= len(clause) <= 10 or clause.endswith(("如果", "而是", "因为", "但是", "所以", "的", "是", "如")):
+        return None
+    return clause
+
+
+def renderer_animations(plan: AnimationPlan, cues: list[dict]) -> list[dict]:
+    """Adapt automatic titles for display without modifying the approved plan."""
+    rendered = []
+    for animation in plan.animations:
+        payload = animation.model_dump()
+        if animation.type == "keyword_pop":
+            trigger = re.sub(r"\s+", "", animation.trigger_text)
+            title = animation.parameters.text
+            # Only replace the verbatim fallback. Preserve custom copy and evidence.
+            fallback = animation.selection_reason == "fact_safe_transcript_emphasis_no_evidence" and title == trigger[:80]
+            if fallback:
+                title = _fallback_title(trigger)
+                if not title:
+                    continue
+                payload["parameters"]["text"] = title
+            if fallback or (animation.selection_reason == "transcript_emphasis" and title == trigger):
+                if any(cue["start_ms"] < animation.end_ms and cue["end_ms"] > animation.start_ms
+                       and _subtitle_normalize("".join(w["text"] for w in cue["words"])) == _subtitle_normalize(title)
+                       for cue in cues):
+                    continue
+        rendered.append(payload)
+    return rendered
 
 
 def ffmpeg_filter_path(path: Path) -> str:

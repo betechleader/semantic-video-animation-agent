@@ -23,5 +23,5 @@ export const AnimationOverlay: React.FC<AnimationOverlayProps> = (props) => <Chi
     const placement = props.mediaPlacements?.find((candidate) => candidate.animation_id === animation.id);
     return <MediaVisual key={animation.id} {...animation.parameters} data_uri={asset?.data_uri} mime_type={asset?.mime_type} placement={placement} start_ms={animation.start_ms} end_ms={animation.end_ms} width={props.width} height={props.height} />;
   })}
-  <DynamicSubtitles cues={props.subtitleCues} width={props.width} />
+  <DynamicSubtitles cues={props.subtitleCues} width={props.width} height={props.height} />
 </AbsoluteFill></ChineseFontLoader>;

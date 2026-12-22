@@ -52,7 +52,7 @@ See [口播动效升级提纲与入门指南](MOTION_GUIDE.md) for the example, 
 | Phase | Status |
 |---|---|
 | P12.1 Compare text entrance, emphasis, and exit on the same short clip | COMPLETED |
-| P12.2 Improve phrase boundaries, title copy, and subtitle layout | PLANNED |
+| P12.2 Improve phrase boundaries, title copy, and subtitle layout | COMPLETED |
 | P12.3 Prototype a word-timed animated timeline graphic | PLANNED |
 | P12.4 Select visuals automatically and preserve evidence checks | PLANNED |
 | P12.5 Reuse motion components and visual styles | PLANNED |

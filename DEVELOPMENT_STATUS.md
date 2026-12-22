@@ -1,11 +1,19 @@
 # Development Status
 
+## P12.2 Dynamic subtitle layout and automatic title cleanup
+
+- P12.1 was pushed to origin/main as `51ab426`. P12.2 is a separate local change.
+- The dynamic caption builder scores word boundaries, splits at long pauses, and limits emphasis to a short phrase matched inside its spoken interval. The renderer honors an optional line break and keeps the text stationary during highlighting.
+- The render path shortens verbatim evidence fallback titles to ordinals or complete clauses and omits redundant copies. Stored plans, original timing, factual checks and ASS sidecar generation are unchanged.
+- 24 focused Python tests and 2 real Mock end-to-end tests passed. Renderer tests passed (4), TypeScript and focused Ruff checks passed, and `npm.cmd run build -- --out-dir=../storage/p12-captions/build` succeeded. Full Python suite and remote CI were not checked for this change.
+- Local-only verification used four excerpts from a prior portrait task, with media inserts excluded to isolate the text. The 16 s preview decoded with 480 video frames and AAC audio. Inspected the 3 s side-by-side comparison, portrait frames near the face and one 1280 × 720 transparent overlay still. No new face tracking or model inference was added. See the [walkthrough](MOTION_GUIDE.md).
+
 ## P12.1 Keyword motion
 
 - Replaced the spring zoom in `KeywordPop` with a masked rise, an SVG underline and a soft exit. Existing `keyword_pop_v1` inputs still work. The plan color now controls the underline and the text is warm white. Cues shorter than 800 ms use less travel and draw the line during entry.
 - Added frame-based tests and a renderer CI test step. Local `npm.cmd test` passed all 4 tests. `npx.cmd tsc --noEmit` and `npm.cmd run build -- --out-dir=../storage/p12-motion/final-build` succeeded.
 - The focused Python run covering `test_remotion_props.py`, `test_quality.py`, `test_subtitles.py` and `test_end_to_end.py` passed all 14 tests in 105.75 seconds, including standard and Agent Mock rendering. The full suite and remote CI were not run.
-- Rendered three excerpts from one prior local portrait task using its saved transcript timings and plan. Both `storage/p12-motion/comparison.mp4` and `storage/p12-motion/new.mp4` decoded successfully with 360 frames and 12 seconds of audio. These local samples are ignored by Git. See the [walkthrough](MOTION_GUIDE.md) for the frame calculations. P12.2 remains planned.
+- Rendered three excerpts from one prior local portrait task using its saved transcript timings and plan. Both `storage/p12-motion/comparison.mp4` and `storage/p12-motion/new.mp4` decoded successfully with 360 frames and 12 seconds of audio. These local samples are ignored by Git. See the [walkthrough](MOTION_GUIDE.md) for the frame calculations.
 
 ## P11 historical baseline
 
