@@ -332,9 +332,16 @@ class ReviewUpdate(BaseModel):
 
     transcript: Transcript
     plan: AnimationPlan
+    keep_plan: bool = False
 
 
-class AgentApprovalEdit(BaseModel):
+class ApprovalSubtitles(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    subtitle_edits: dict[int, str] = Field(default_factory=dict)
+
+
+class AgentApprovalEdit(ApprovalSubtitles):
     """A reviewer-provided replacement plan for a paused Agent run."""
 
     model_config = ConfigDict(extra="forbid")

@@ -1,9 +1,23 @@
 # Development Status
 
+## P12.4 follow-up · Human review, caption corrections and shorter titles
+
+- Approval now shows time ranges, spoken lines and editable display copy. A separate caption list and local replan preview allow corrections before rendering. The winning approval decision and corrected transcript are stored atomically. The resumed renderer reads the edited transcript. Completed-task editors default to plain fields and retain collapsed developer controls.
+- Added context-limited recognition corrections, word timing preservation for equal-length edits, and short action/topic labels in both the transcript planner and the Agent evidence fallback. Some incomplete clauses stay caption-only. This is a local rule set with limited sentence coverage.
+- Local verification passed 226 Python tests in 136.79 s, focused Ruff checks, JavaScript syntax, TypeScript, 7 renderer tests and a Remotion build. A browser fixture checked edits and the submitted request at 1280 and 390 px. A separate API test verified preview, invalid indices, duplicate decisions and recovery. The development service was restarted and its page, script and updated routes checked.
+- Verified an isolated local render and compared before/after frames. Media and task data stay outside version control.
+
+## P12.4 Automatic template selection and personal materials
+
+- The real transcript planner recognizes time comparisons, explicit enumerations, and short contrasts. Both standard and Agent workflows use this planner. Agent evidence checks reproduce the proposed timeline or cards from the transcript before accepting an uncited projection. Other factual graphics retain citation checks. Lists and comparison cards now stagger their entrances and scale with the canvas.
+- Users can supply images and muted MP4s with a new upload or reuse a completed source in a new task. Matching uses explicit phrases or file names and the transcript word timings. Valid inserts replace overlapping automatic graphics. No image understanding, synonym search, or in-flight task mutation is implemented. See [instructions](README.md) and [Chinese walkthrough](MOTION_GUIDE.md).
+- Local checks passed with 212 Python tests, focused Ruff rules, JavaScript syntax check, TypeScript, 7 renderer tests, and `npm.cmd run build -- --out-dir=../storage/p124-cards-build`. The renderer was also checked with an 8 s synthetic card sequence. The first card preview caught a variable used before initialization. The correction passed type checking, rendering and inspection. No remote CI result is claimed.
+- A fresh synthesized Mandarin clip was transcribed with local faster-whisper and rendered separately in both workflows (15.9 s, 540 × 960, 477 frames, audio). Both selected a timeline at 1.16 s, a supplied image at 10.88 s and a supplied video at 13.32 s. The tests used local material only. Browser checks covered the picker and desktop/mobile layouts, with uploads exercised through the API. Samples and runtime databases stay under ignored storage.
+
 ## P12.3 Word-timed timeline graphic
 
 - Implemented `info_graphic` variant `timeline` in the standard plan validation and Remotion rendering path. The reviewer supplies two spoken labels in near-to-far order. The backend derives both start times from the transcript, including phrases split across several ASR words. Ambiguous, overlapping or missing anchors and insufficient shared reading time are rejected.
-- Added a responsive SVG axis with progressive ticks and endpoint pulses. The two labels reveal in spoken order. Agent evidence checks are unchanged. Automatic template selection is planned for P12.4.
+- Added a responsive SVG axis with progressive ticks and endpoint pulses. The two labels reveal in spoken order. Agent evidence checks are unchanged. Automatic template selection followed in P12.4.
 - Local verification used stored word timings and existing audio, with no new model inference. The 6 s before/after clips have identical subtitle cues. Both MP4 exports decoded, a 1280 × 720 overlay still was inspected, and the backend's `render_and_composite` independently produced a 165-frame 5.5 s portrait clip with audio and the expected anchors. See the [walkthrough and samples](MOTION_GUIDE.md).
 - Local full Python suite passed (198 tests in 137.06 s). The first run placed pytest fixtures inside storage, invalidating one outside-storage test. A fresh fixture directory under the repository pytest cache resolved that setup issue without changing that test. Renderer tests passed (7), as did focused Ruff checks, TypeScript and `npm.cmd run build -- --out-dir=../storage/p12-timeline/build`. Remote CI was not run.
 

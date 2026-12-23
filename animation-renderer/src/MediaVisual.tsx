@@ -1,5 +1,5 @@
 import React from 'react';
-import {Img, OffthreadVideo, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Img, OffthreadVideo, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import type {MediaPlacement, MediaVisualProps} from './types';
 
 type PositionedMediaVisualProps = MediaVisualProps & {placement?: MediaPlacement};
@@ -15,16 +15,19 @@ export const MediaVisual: React.FC<PositionedMediaVisualProps> = (props) => {
   const opacity = interpolate(progress, [0, 0.2, 1], [0, 1, 1], {extrapolateRight: 'clamp'});
   const scale = interpolate(progress, [0, 1], [0.92, 1], {extrapolateRight: 'clamp'});
   const isFullScreen = props.display_mode === 'full_screen' || props.placement?.reason === 'full_screen';
+  const personal = props.asset_id.startsWith("media_upload_");
   const media = props.data_uri
     ? props.mime_type?.startsWith('video/')
-      ? <OffthreadVideo src={props.data_uri} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+      ? <Sequence from={startFrame} durationInFrames={endFrame - startFrame} layout="none">
+          <OffthreadVideo src={props.data_uri} muted style={{width: '100%', height: '100%', objectFit: personal ? 'contain' : 'cover'}} />
+        </Sequence>
       : <Img src={props.data_uri} style={{width: '100%', height: '100%', objectFit: isFullScreen ? 'contain' : 'cover'}} />
     : null;
   if (isFullScreen) {
     return <div style={{position: 'absolute', inset: 0, opacity, transform: `scale(${scale})`, transformOrigin: 'center', overflow: 'hidden', zIndex: 7, background: '#111827'}}>
       {media}
       <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.06) 40%, rgba(0,0,0,.76) 100%)'}} />
-      <div style={{position: 'absolute', top: '5%', left: '6%', color: '#fff', fontFamily: 'KnowledgeChinese, Microsoft YaHei, sans-serif', fontSize: Math.max(18, Math.round(props.width / 28)), fontWeight: 800, textShadow: '0 3px 9px rgba(0,0,0,.75)', borderLeft: `6px solid ${props.accent_color}`, paddingLeft: 10}}>{props.title}</div>
+      {!personal && <div style={{position: 'absolute', top: '5%', left: '6%', color: '#fff', fontFamily: 'KnowledgeChinese, Microsoft YaHei, sans-serif', fontSize: Math.max(18, Math.round(props.width / 28)), fontWeight: 800, textShadow: '0 3px 9px rgba(0,0,0,.75)', borderLeft: `6px solid ${props.accent_color}`, paddingLeft: 10}}>{props.title}</div>}
     </div>;
   }
   const size = Math.max(112, Math.min(300, Math.round(props.width * 0.34)));

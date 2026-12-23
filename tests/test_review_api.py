@@ -177,3 +177,17 @@ def test_media_review_api_lists_assets_and_accepts_a_manual_candidate(tmp_path: 
     listed = client.get(f"/api/videos/{task_id}/media")
     assert listed.status_code == 200
     assert listed.json()["candidates"][0]["source_url"] == "https://example.test/product.jpg"
+
+
+def test_review_keeps_user_title_alongside_caption_change(tmp_path, monkeypatch):
+    task_id, transcript, plan = completed_task(tmp_path, monkeypatch)
+    transcript["segments"][0]["text"] = "新的字幕"
+    plan["animations"][0]["parameters"]["text"] = "精简标题"
+    monkeypatch.setattr(main, "start_review_task", lambda *args: None)
+    response = TestClient(main.app).post(f"/api/videos/{task_id}/review", json={
+        "transcript": transcript, "plan": plan, "keep_plan": True,
+    })
+    assert response.status_code == 202, response.text
+    assert response.json()["replanned"] is False
+    assert response.json()["plan"]["animations"][0]["parameters"]["text"] == "精简标题"
+    assert response.json()["transcript"]["full_text"] == "新的字幕"

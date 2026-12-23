@@ -156,7 +156,7 @@ def plan_agent_candidate(
         if isinstance(candidate, AnimationPlan):
             candidate = candidate.model_dump()
         candidate = {**candidate, "media_provider": selected_media_provider}
-        return ground_candidate_with_evidence(candidate, value.evidence)
+        return ground_candidate_with_evidence(candidate, value.evidence, value.transcript)
 
     return invoke_planning_tool(
         tool_input,
@@ -179,10 +179,11 @@ def retrieve_agent_evidence(tool_input: RetrieveEvidenceInput) -> RetrieveEviden
     return invoke_retrieve_evidence_tool(tool_input, service.search)
 
 
-def validate_agent_plan_evidence(plan: AnimationPlan) -> AnimationPlan:
+def validate_agent_plan_evidence(plan: AnimationPlan, transcript: Transcript | None = None) -> AnimationPlan:
     """Re-resolve citations against the current project knowledge index."""
 
     return validate_evidence_citations(
         plan,
         KnowledgeBaseService(root=KNOWLEDGE_ROOT, settings=SETTINGS),
+        transcript,
     )

@@ -10,6 +10,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .knowledge_base import KnowledgeBaseService, tokenize_for_retrieval
+from .title_copy import short_title
+from .motion_selection import is_projection, spoken_graphics
 from .schemas import Animation, AnimationPlan, EvidenceReference, Transcript
 
 RAG_TOOL_VERSION = "retrieve-evidence-v1"
@@ -171,6 +173,11 @@ def animation_requires_evidence(animation: Animation) -> bool:
         return False
     if animation.type == "info_graphic":
         return True
+    if (animation.type == "media_visual" and animation.parameters.asset_id.startswith("media_upload_")
+            and animation.parameters.theme == "concept" and animation.parameters.title == "自有素材"
+            and not animation.parameters.selected_candidate_id):
+        # A task-local cutaway adds no factual caption. Its bytes are verified separately.
+        return False
     if animation.type == "media_visual" and animation.parameters.theme in _FACTUAL_MEDIA_THEMES:
         return True
     return bool(_FACT_MARKERS.search(_visible_text(animation)))
@@ -187,8 +194,27 @@ def _support_score(claim: str, excerpt: str) -> float:
     return len(claim_tokens & evidence_tokens) / len(claim_tokens)
 
 
-def _downgraded_keyword(animation: Animation) -> dict[str, Any]:
+def _downgraded_keyword(animation: Animation, transcript: Transcript | None) -> dict[str, Any]:
     text = re.sub(r"\s+", "", animation.trigger_text).strip()[:80] or "内容重点"
+    reason = "fact_safe_transcript_emphasis_no_evidence"
+    # Recompute from the spoken source only. Rejected graphic text is untrusted.
+    if transcript:
+        for index, segment in enumerate(transcript.segments):
+            if segment.start_ms <= animation.start_ms < segment.end_ms:
+                speech = segment.text
+                if index + 1 < len(transcript.segments):
+                    following = transcript.segments[index + 1]
+                    if (0 <= following.start_ms - segment.end_ms <= 1200
+                            and following.text.startswith(("是如果", "而不是"))):
+                        speech += following.text
+                summary = short_title(speech)
+                if not summary and text in speech and len(text) <= 10:
+                    summary = short_title(text)
+                if not summary or summary == re.sub(r"\s+", "", speech).strip("，。！？、,.!?"):
+                    text, reason = "仅字幕", "subtitle_only"
+                else:
+                    text = summary
+                break
     return {
         "id": animation.id,
         "type": "keyword_pop",
@@ -203,19 +229,21 @@ def _downgraded_keyword(animation: Animation) -> dict[str, Any]:
         },
         "evidence_ids": [],
         "confidence": 0.5,
-        "selection_reason": "fact_safe_transcript_emphasis_no_evidence",
+        "selection_reason": reason,
     }
 
 
 def ground_candidate_with_evidence(
     candidate: dict[str, Any],
     evidence: Sequence[EvidenceReference],
+    transcript: Transcript | None = None,
 ) -> dict[str, Any]:
     """Attach supported citations and downgrade unsupported factual visuals."""
 
     raw_animations = candidate.get("animations")
     if not isinstance(raw_animations, list):
         return candidate
+    projections = spoken_graphics(transcript) if transcript else []
     grounded_animations: list[dict[str, Any]] = []
     used: dict[str, EvidenceReference] = {}
     for raw_animation in raw_animations:
@@ -223,6 +251,11 @@ def ground_candidate_with_evidence(
             animation = Animation.model_validate(raw_animation)
         except ValidationError:
             grounded_animations.append(raw_animation)
+            continue
+        if is_projection(animation, projections):
+            payload = animation.model_dump()
+            payload.update(evidence_ids=[], confidence=1.0, selection_reason="transcript_structure")
+            grounded_animations.append(payload)
             continue
         if not animation_requires_evidence(animation):
             payload = animation.model_dump()
@@ -238,7 +271,7 @@ def ground_candidate_with_evidence(
                 selection_reason=(
                     "abstract_visual_packaging"
                     if animation.type in {"media_visual", "info_graphic"}
-                    else "transcript_emphasis"
+                    else "subtitle_only" if animation.selection_reason == "subtitle_only" else "transcript_emphasis"
                 ),
             )
             grounded_animations.append(payload)
@@ -252,7 +285,7 @@ def ground_candidate_with_evidence(
         )
         selected = [item for support, item in supported if support >= 0.12][:2]
         if not selected:
-            grounded_animations.append(_downgraded_keyword(animation))
+            grounded_animations.append(_downgraded_keyword(animation, transcript))
             continue
         payload = animation.model_dump()
         payload.update(
@@ -275,9 +308,11 @@ def ground_candidate_with_evidence(
 def validate_evidence_citations(
     plan: AnimationPlan,
     service: KnowledgeBaseService,
+    transcript: Transcript | None = None,
 ) -> AnimationPlan:
     """Validate claim support and compare every citation with the live index."""
 
+    projections = spoken_graphics(transcript) if transcript else []
     references = {item.chunk_id: item for item in plan.evidence}
     if len(references) != len(plan.evidence):
         raise EvidenceValidationError("evidence references must be unique")
@@ -302,7 +337,7 @@ def validate_evidence_citations(
         if reference.excerpt != resolved["content"][:1_200]:
             raise EvidenceValidationError(f"evidence {chunk_id} excerpt does not match the current index")
     for animation in plan.animations:
-        if animation_requires_evidence(animation) and not animation.evidence_ids:
+        if animation_requires_evidence(animation) and not animation.evidence_ids and not is_projection(animation, projections):
             raise EvidenceValidationError(
                 f"{animation.id} contains factual content without project evidence"
             )
@@ -314,7 +349,7 @@ def validate_evidence_citations(
     return plan
 
 
-def evidence_status(plan: AnimationPlan, service: KnowledgeBaseService) -> dict[str, Any]:
+def evidence_status(plan: AnimationPlan, service: KnowledgeBaseService, transcript: Transcript | None = None) -> dict[str, Any]:
     """Return reviewer-facing excerpts plus live valid/missing/stale status."""
 
     ids = [item.chunk_id for item in plan.evidence]
@@ -343,7 +378,7 @@ def evidence_status(plan: AnimationPlan, service: KnowledgeBaseService) -> dict[
         item["cited_by"] = cited_by[item["chunk_id"]]
     violations: list[str] = []
     try:
-        validate_evidence_citations(plan, service)
+        validate_evidence_citations(plan, service, transcript)
     except EvidenceValidationError as exc:
         violations.append(str(exc)[:240])
     return {

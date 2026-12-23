@@ -128,9 +128,16 @@ def normalize_review_transcript(submitted: Transcript, stored: Transcript) -> tu
         word_text = _compact("".join(word.text for word in words))
         segment_text = _compact(segment.text)
         if word_text != segment_text:
-            start_ms = words[0].start_ms
-            end_ms = words[-1].end_ms
-            words = [WordTiming(text=segment.text, start_ms=start_ms, end_ms=end_ms)]
+            if len(segment_text) == len(word_text) and all(_compact(w.text) for w in words):
+                # Correcting a character must not erase the timing of a later keyword.
+                offset = 0
+                for i, word in enumerate(words):
+                    end = offset + len(_compact(word.text))
+                    if segment_text[offset:end] != _compact(word.text):
+                        words[i] = word.model_copy(update={"text": segment_text[offset:end]})
+                    offset = end
+            else:
+                words = [WordTiming(text=segment.text, start_ms=words[0].start_ms, end_ms=words[-1].end_ms)]
         if old is None or segment.text != old.text or words != old.words:
             changed = True
             corrections.append(TranscriptCorrection(

@@ -208,3 +208,12 @@ def test_agent_plan_patch_ui_is_preview_first_and_mobile_safe() -> None:
     assert "candidate-thumbnail" in script
     assert "selection_reason" in script
     assert ".patch-diff { grid-template-columns: 1fr; }" in styles
+
+
+def test_approval_uses_caption_and_scene_fields_without_raw_data():
+    panel = HTML.read_text(encoding="utf8").split('id="approval-panel"', 1)[1].split("</section>", 1)[0]
+    assert "JSON" not in panel and "<textarea" not in panel and "Checkpoint" not in panel
+    assert 'id="approval-captions"' in panel and 'id="replan-scenes"' in panel
+    script = SCRIPT.read_text(encoding="utf8")
+    assert "drawScenes(refs.approvalPlan" in script and "subtitle_edits" in script
+    assert "refs.approvalPlan.value" not in script

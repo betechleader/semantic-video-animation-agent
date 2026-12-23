@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from .config import KNOWLEDGE_ASSET_ROOT, SETTINGS
 from .media_providers import ExternalMediaProvider, MediaProviderError, get_media_provider_by_name, load_candidates, save_candidates
+from .personal_media import PREFIX, upload_audit
 from .schemas import AnimationPlan, MediaAssetAudit, MediaCandidate
 
 
@@ -246,6 +247,11 @@ def prepare_media_assets(
         if animation.type != "media_visual" or not animation.parameters.enabled:
             continue
         params = animation.parameters
+        if params.asset_id.startswith(PREFIX):
+            if params.selected_candidate_id:
+                raise ValueError("Uploaded materials cannot reference external candidates")
+            audits.append(upload_audit(task_dir, animation))
+            continue
         previous = existing.get(params.asset_id)
         curated = (
             _curated_knowledge_asset(params.search_query)
@@ -333,7 +339,7 @@ def prepare_media_assets(
 
 
 def renderer_media_assets(task_dir: Path, plan: AnimationPlan) -> list[dict[str, str]]:
-    """Expose locally verified assets to Remotion as data URLs, never remote URLs."""
+    """Expose verified local uploads by bundle filename and other assets as data URLs."""
     safe_task_dir = task_dir.resolve()
     values = []
     for asset in plan.media_assets:
@@ -343,5 +349,8 @@ def renderer_media_assets(task_dir: Path, plan: AnimationPlan) -> list[dict[str,
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != asset.sha256:
             raise ValueError(f"media asset hash mismatch: {asset.asset_id}")
+        if asset.provider == "user_upload":
+            values.append({"asset_id": asset.asset_id, "static_file": path.name, "mime_type": asset.mime_type})
+            continue
         values.append({"asset_id": asset.asset_id, "data_uri": f"data:{asset.mime_type};base64," + base64.b64encode(data).decode("ascii"), "mime_type": asset.mime_type})
     return values

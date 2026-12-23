@@ -236,6 +236,8 @@ def renderer_animations(plan: AnimationPlan, cues: list[dict], transcript: Trans
         if animation.type == "keyword_pop":
             trigger = re.sub(r"\s+", "", animation.trigger_text)
             title = animation.parameters.text
+            if animation.selection_reason == "subtitle_only" and title == "仅字幕":
+                continue
             # Only replace the verbatim fallback. Preserve custom copy and evidence.
             fallback = animation.selection_reason == "fact_safe_transcript_emphasis_no_evidence" and title == trigger[:80]
             if fallback:

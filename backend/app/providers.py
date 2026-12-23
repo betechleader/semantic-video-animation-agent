@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 import requests
 from pydantic import ValidationError
 
+from .motion_selection import apply_spoken_graphics, spoken_graphics
+from .title_copy import short_title
 from .mock_services import create_mock_plan, create_mock_transcript
 from .planning_rules import PlanningRuleError, validate_animation_plan
 from .schemas import AnimationPlan, Transcript
@@ -87,7 +89,7 @@ class TranscriptAnimationPlanningProvider:
                 compact = re.sub(r"\s+", "", current.text)
                 next_compact = re.sub(r"\s+", "", following.text)
                 incomplete = (
-                    compact.endswith(("介绍了", "对比了", "而不是说", "比如说", "然后"))
+                    compact.endswith(("分享一下", "介绍了", "对比了", "而不是说", "比如说", "然后"))
                     or compact.endswith(("设想这个事情", "考虑这个事情"))
                     or next_compact.startswith(("而不是", "提高", "是如果"))
                     or ("三种" in compact and len(compact) <= 12)
@@ -113,9 +115,11 @@ class TranscriptAnimationPlanningProvider:
         return compact[:maximum]
 
     @classmethod
-    def _display_summary(cls, text: str, fallback: str = "", maximum: int = 18) -> str:
+    def _display_summary(cls, text: str) -> str:
         """Create concise on-screen copy while keeping raw speech as the trigger."""
         compact = cls._clean_clause(text, 64)
+        if re.search(r"不要|不能|千万别|禁止|避免|并不|不重要|不应该", compact):
+            return short_title(text) or ""
         if "灰姑娘" in compact and any(token in compact for token in ("改写", "复述", "故事")):
             return "改写《灰姑娘》故事"
         if "接触各种各样的文化" in compact or "接触两种不同文化" in compact:
@@ -136,10 +140,7 @@ class TranscriptAnimationPlanningProvider:
             return "回顾已经发生的事"
         if "创新性" in compact and any(token in compact for token in ("重要", "更高", "更好", "更强")):
             return "创新性更高" if any(token in compact for token in ("更高", "更好", "更强")) else "创新性很重要"
-        summarized = re.sub(r"^(?:我最近|我们|他们|你|我)", "", compact)
-        summarized = re.sub(r"(?:这个|这件)(?:事情|事)", "这件事", summarized)
-        summarized = summarized.strip("，,。 ")
-        return (summarized or fallback or compact)[:maximum]
+        return short_title(text) or ""
 
     @staticmethod
     def _time_anchor(segment, phrase: str, maximum_duration_ms: int) -> tuple[int, int]:
@@ -221,34 +222,33 @@ class TranscriptAnimationPlanningProvider:
         numbered = re.search(r"第([一二三四五六七八九十]+)个(?:方法)?(?:是|就是)?(.+)", compact)
         if numbered:
             item = TranscriptAnimationPlanningProvider._clean_clause(numbered.group(2)) or compact
-            return {
-                "variant": "number_list", "headline": f"第{numbered.group(1)}个方法",
-                "items": [TranscriptAnimationPlanningProvider._display_summary(item, item)],
-            }
+            label = TranscriptAnimationPlanningProvider._display_summary(item)
+            if label:
+                return {"variant": "number_list", "headline": f"第{numbered.group(1)}个方法", "items": [label]}
+            return None
         if "而不是" in compact:
             left, right = compact.split("而不是", 1)
             left = left or re.sub(r"\s+", "", previous_text)
             if left and right:
-                return {"variant": "comparison", "headline": "两种思考方式", "items": [
-                    TranscriptAnimationPlanningProvider._display_summary(left[-32:], left[-24:]),
-                    TranscriptAnimationPlanningProvider._display_summary(right, right[:24]),
-                ]}
+                labels = [TranscriptAnimationPlanningProvider._display_summary(part) for part in (left, right)]
+                if all(labels) and labels[0] != labels[1]:
+                    return {"variant": "comparison", "headline": "两种思考方式", "items": labels}
         culture_match = re.search(r"只接触(.+?)和接触(.+?)两组", compact)
         if culture_match:
             return {"variant": "comparison", "headline": "两组文化接触实验", "items": [culture_match.group(1), culture_match.group(2)]}
         if any(token in normalized for token in ("区别", "vs", "versus")):
             parts = [part.strip() for part in re.split(r"(?:区别|vs|versus|，|,)", compact) if part.strip()]
             if len(parts) >= 2:
-                return {"variant": "comparison", "headline": compact[:32], "items": parts[:2]}
+                return {"variant": "comparison", "headline": "两者对比", "items": parts[:2]}
         if any(token in normalized for token in ("步骤", "流程", "首先", "然后", "最后", "过程", "flow")):
             parts = [part.strip() for part in re.split(r"(?:首先|然后|最后|、|，|,)", compact) if part.strip()]
             items = parts[:4]
             if len(items) >= 2:
-                return {"variant": "flow", "headline": compact[:32], "items": items}
+                return {"variant": "flow", "headline": "步骤", "items": items}
         if re.search(r"\d+|一|二|三|四|五|六|七|八|九|十", compact):
             items = [part.strip() for part in re.split(r"[，,、]", compact) if part.strip()][:4]
             if len(items) >= 2:
-                return {"variant": "number_list", "headline": compact[:32], "items": items}
+                return {"variant": "number_list", "headline": "要点", "items": items}
         return None
 
     def plan(self, transcript: Transcript) -> AnimationPlan:
@@ -267,8 +267,22 @@ class TranscriptAnimationPlanningProvider:
                 )
                 visual = {"theme": "book", "query": query, "kind": "external_image", "display_mode": "full_screen", "title": book_title}
             infographic = None if book_title else self._infographic_spec(segment.text, previous_text)
+            if infographic and any(len(item) > 10 for item in infographic["items"]):
+                labels = [short_title(item) for item in infographic["items"]]
+                infographic = {**infographic, "items": labels} if all(labels) else None
             if infographic:
                 visual = None
+            keyword = self._meaningful_phrase(segment.text)
+            if not keyword:
+                continue
+            display_text = self._display_summary(segment.text)
+            if not display_text:
+                if infographic:
+                    display_text = infographic["items"][0]
+                elif book_title or visual:
+                    display_text = book_title or next((w for w in ("实验", "研究", "产品", "工厂", "学习", "文化", "未来", "故事", "预算", "用户", "市场") if w in segment.text), "相关画面")
+                else:
+                    continue
             priority = bool(book_title or visual or infographic)
             new_rank = 2 if infographic else 1 if (book_title or visual) else 0
             if segment.start_ms < last_start_ms + self._minimum_gap_ms and not priority:
@@ -285,10 +299,6 @@ class TranscriptAnimationPlanningProvider:
                 last_start_ms = animations[-1]["start_ms"] if animations else -self._minimum_gap_ms
                 if segment.start_ms < last_start_ms + self._minimum_gap_ms:
                     continue
-            keyword = self._meaningful_phrase(segment.text)
-            if not keyword:
-                continue
-            display_text = self._display_summary(segment.text, keyword)
             anchor_phrase = keyword
             if book_title:
                 anchor_phrase = "心理学有生活" if "心理学有生活" in segment.text else "心理学与生活" if "心理学与生活" in segment.text else "书"
@@ -299,7 +309,7 @@ class TranscriptAnimationPlanningProvider:
             if book_title or visual:
                 spec = visual or {"theme": "book", "query": "book reading", "kind": "external_image", "display_mode": "side_card", "title": book_title}
                 if not book_title:
-                    spec = {**spec, "title": self._display_summary(str(spec["title"]), display_text, 42)}
+                    spec = {**spec, "title": self._display_summary(str(spec["title"])) or display_text}
                 animations.append({
                     "id": f"animation_{identifier}", "type": "media_visual", "template_id": "media_visual_v1",
                     "start_ms": start_ms, "end_ms": end_ms, "trigger_text": anchor_phrase,
@@ -323,8 +333,22 @@ class TranscriptAnimationPlanningProvider:
             })
             last_start_ms = start_ms
         if not animations:
-            raise RuntimeError("Transcript has no segment long enough for a safe animation")
-        return validate_animation_plan(AnimationPlan(animations=animations, semantic_segments=semantic_segments), transcript)
+            graphics = spoken_graphics(transcript)
+            if graphics:
+                animations.append(graphics[0])
+            else:
+                # Keep a valid, editable plan for subtitle-only clips. The renderer skips this cue.
+                first = next((s for s in transcript.segments if s.end_ms - s.start_ms >= 300), None)
+                if first is None:
+                    raise RuntimeError("Transcript has no segment long enough for a safe animation")
+                animations.append({
+                    "id": "animation_001", "type": "keyword_pop", "template_id": "keyword_pop_v1",
+                    "start_ms": first.start_ms, "end_ms": min(first.end_ms, first.start_ms + 2000),
+                    "trigger_text": first.text, "selection_reason": "subtitle_only",
+                    "parameters": {"text": "仅字幕", "color": "#FFD400", "position": "top-right"},
+                })
+        plan = AnimationPlan(animations=animations, semantic_segments=semantic_segments)
+        return validate_animation_plan(apply_spoken_graphics(plan, transcript), transcript)
 
 
 class LocalLlmAnimationPlanningProvider:

@@ -54,6 +54,9 @@ See [口播动效升级提纲与入门指南](MOTION_GUIDE.md) for the example, 
 | P12.1 Compare text entrance, emphasis, and exit on the same short clip | COMPLETED |
 | P12.2 Improve phrase boundaries, title copy, and subtitle layout | COMPLETED |
 | P12.3 Prototype a word-timed animated timeline graphic | COMPLETED |
-| P12.4 Select visuals automatically and preserve evidence checks | PLANNED |
+| P12.4 Select visuals automatically and preserve evidence checks | COMPLETED |
+| P12.4 User images and muted cutaways timed to spoken phrases, including reuse of a completed source | COMPLETED |
+| P12.4 follow-up Review scenes and subtitles in plain language, correct speech errors and condense animated titles | COMPLETED |
 | P12.5 Reuse motion components and visual styles | PLANNED |
 | P12.6 Preview and adjust individual segments in the existing editor | PLANNED |
+| AI 素材理解 · 从图片和视频关键帧提取内容标签，匹配口播，保留手动关键词和低置信度跳过选项 | PLANNED |

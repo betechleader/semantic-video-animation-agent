@@ -41,7 +41,7 @@ def timeline_word_starts(animation: Animation, transcript: Transcript) -> list[i
                 if i > index and words[i][0] - words[i - 1][1] >= 600:
                     break
                 phrase += words[i][2]
-                if phrase == label.strip():
+                if phrase == label.strip() or phrase == label.strip() + "的":
                     matches.append((start, words[i][1]))
                     break
                 if not label.strip().startswith(phrase):

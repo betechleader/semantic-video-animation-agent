@@ -8,6 +8,7 @@ from .metrics import TaskMetrics, initialize_initial_metrics
 from .models import TaskStatus
 from .processing import ProcessingCancelled, ProcessingError, render_and_composite
 from .providers import FasterWhisperProvider, LocalLlmAnimationPlanningProvider, MockAnimationPlanningProvider, MockSpeechRecognitionProvider, TranscriptAnimationPlanningProvider
+from .personal_media import place_materials
 from .planning_rules import PlanningRuleError, validate_animation_plan
 from .schemas import AnimationPlan, Transcript, VideoMetadata
 from .workflow_services import build_animation_plan, correct_asr_transcript, extract_audio, transcribe_audio, validate_plan
@@ -48,7 +49,7 @@ def process_task(
 
         def build_plan() -> AnimationPlan:
             planned = build_animation_plan(transcript, processing_profile, media_provider)
-            return validate_plan(planned, transcript)
+            return place_materials(task_dir, transcript, validate_plan(planned, transcript))
 
         # Providers validate their normal outputs, and the workflow validates again
         # at the trust boundary before an untrusted plan can reach the renderer.

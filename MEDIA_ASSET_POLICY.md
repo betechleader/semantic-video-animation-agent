@@ -1,5 +1,7 @@
 # External-media prototype policy
 
+Personal uploads are a separate local source (`user_upload`). They are normalized inside the task directory, named with generated IDs, and checked against the task manifest before rendering. File names and optional spoken keywords guide editing only. Uploaded material provides no factual evidence. Users are responsible for permission to publish their material. The external-provider policy below still applies to other assets.
+
 > **External-material prototype; not suitable for direct commercial publication.**
 
 This phase may search, download, and composite external images or short video B-roll to validate semantic-animation effects. An external visual is only an illustrative editing asset: it must never be used as factual evidence or cause the planner to assert a fact not present in the transcript.

@@ -16,6 +16,24 @@ build/
 .env
 .env.local
 
+# Local overrides and credentials
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+
+# Private recordings, transcripts and local outputs
+*.m4v
+*.m4a
+*.flac
+*.opus
+*.srt
+*.ass
+*.vtt
+*.sqlite3-*
+*.log
+
 # Runtime data
 storage/*
 !storage/.gitkeep

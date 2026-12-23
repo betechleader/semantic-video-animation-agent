@@ -235,3 +235,33 @@ def test_on_risk_policy_flags_external_media_review(isolated_database: Path) -> 
         "media_relevance_unverified",
         "external_media_rights_review",
     ]
+
+
+def test_caption_edits_survive_resume_and_preview_does_not_approve(isolated_database, monkeypatch):
+    task_id = "53333333-3333-4333-8333-333333333333"
+    services = RecordingServices()
+    _, store, _ = _pause_for_approval(isolated_database, task_id, services)
+    monkeypatch.setattr(main, "STORAGE_ROOT", isolated_database)
+    monkeypatch.setattr(main, "_resume_after_approval", lambda _: None)
+    url = f"/api/videos/{task_id}/approval"
+    with TestClient(main.app) as client:
+        approval = client.get(url).json()
+        assert approval["subtitles"][0]["start_ms"] == 500
+        plan = approval["candidate_plan"]
+        for bad in [{"-1": "错误"}, {"0": "  "}, {"99": "错误"}]:
+            assert client.post(url + "/edit", json={"plan": plan, "subtitle_edits": bad}).status_code == 422
+        edits = {"0": "我们对该问题进行分析"}
+        preview = client.post(url + "/replan", json={"subtitle_edits": edits})
+        assert preview.status_code == 200, preview.text
+        assert preview.json()["plan"]["animations"][0]["parameters"]["text"] == "分析问题"
+        assert database.get_agent_approval(task_id)["status"] == "pending"
+        assert database.get_task(task_id)["transcript"]["full_text"] != edits["0"]
+        plan["animations"][0]["parameters"]["text"] = "问题分析"
+        assert client.post(url + "/edit", json={"plan": plan, "subtitle_edits": edits}).status_code == 202
+        assert client.post(url + "/edit", json={"plan": plan, "subtitle_edits": {"0": "再次修改"}}).status_code == 409
+    agent_workflow.recover_agent_tasks(storage_root=isolated_database, services=services.bundle(), checkpoint_store=store)
+    result = _wait_for_status(task_id, "completed")
+    assert result["transcript"]["full_text"] == edits["0"]
+    assert result["transcript"]["segments"][0]["words"][0]["text"] == edits["0"]
+    assert result["plan"]["animations"][0]["parameters"]["text"] == "问题分析"
+    assert services.calls.count("audio_asr.transcribe") == 1

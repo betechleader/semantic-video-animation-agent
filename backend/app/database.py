@@ -336,7 +336,7 @@ def get_agent_approval(task_id: str) -> dict | None:
         return None if approval is None else _serialize_approval(approval)
 
 
-def decide_agent_approval(task_id: str, decision: str, plan: dict | None = None) -> dict | None:
+def decide_agent_approval(task_id: str, decision: str, plan: dict | None = None, *, transcript: dict | None = None) -> dict | None:
     """Atomically accept exactly one decision for a pending approval."""
 
     if decision not in {"approved", "edited", "rejected"}:
@@ -361,6 +361,8 @@ def decide_agent_approval(task_id: str, decision: str, plan: dict | None = None)
         if result.rowcount != 1:
             session.rollback()
             return None
+        if transcript is not None:
+            task.transcript_json = transcript
         session.commit()
         approval = session.get(AgentApproval, task_id)
         assert approval is not None

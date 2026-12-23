@@ -20,7 +20,7 @@ export const TimeComparison: React.FC<Props> = ({
   const {opacity, draw, ticks, nodes} = state;
   const chartWidth = Math.min(width, height * 1.08);
   const tip = left + (right - left) * draw;
-  const labels = items.map(label => label.trim().replace(/([年月周天])之([前后])$/, '$1$2'));
+  const labels = items.map(label => label.trim().replace(/([年月周天])之([前后後])$/, '$1$2'));
 
   return <div style={{position: 'absolute', top: 0, width, opacity,
     background: 'linear-gradient(180deg, rgba(6,18,38,.84), rgba(6,18,38,.54) 51%, transparent)'}}>

@@ -30,6 +30,7 @@ from .database import (
     transition_task,
 )
 from .metrics import TaskMetrics, initialize_initial_metrics
+from .personal_media import place_materials
 from .models import TaskStatus
 from .agent_tools import (
     DIRECTOR_INSTRUCTION_MAX_LENGTH,
@@ -117,7 +118,7 @@ class AgentWorkflowServices:
     ] | None = None
     retrieve_evidence: Callable[[RetrieveEvidenceInput], RetrieveEvidenceOutput] | None = None
     validate_plan: Callable[[AnimationPlan, Transcript], AnimationPlan] = validate_plan
-    validate_plan_evidence: Callable[[AnimationPlan], AnimationPlan] = validate_agent_plan_evidence
+    validate_plan_evidence: Callable[[AnimationPlan, Transcript], AnimationPlan] = validate_agent_plan_evidence
     render_and_composite_video: Callable[
         [Path, VideoMetadata, Transcript, AnimationPlan, str | None, Any | None],
         tuple[dict, dict],
@@ -585,7 +586,7 @@ def _validation_tool_call(
         try:
             result = ValidationToolOutput(
                 valid=True,
-                plan=context.services.validate_plan_evidence(result.plan),
+                plan=context.services.validate_plan_evidence(result.plan, Transcript.model_validate(state["transcript"])),
             )
         except EvidenceValidationError as exc:
             result = ValidationToolOutput(
@@ -758,7 +759,7 @@ def _run_node(node: str, context: _RunContext, state: dict) -> dict:
                     "details": {"retry_count": repair_attempt, "violation_codes": codes[:20]},
                 }],
             }
-        validated_plan = AnimationPlan.model_validate(validated)
+        validated_plan = place_materials(context.task_dir, transcript(), AnimationPlan.model_validate(validated))
         return {
             **state,
             "plan_candidate": candidate,
@@ -768,7 +769,7 @@ def _run_node(node: str, context: _RunContext, state: dict) -> dict:
             "approval_reasons": _approval_reasons(context, validated_plan),
         }
     if node == "render":
-        context.services.validate_plan_evidence(plan())
+        context.services.validate_plan_evidence(plan(), transcript())
         _transition(context, TaskStatus.RENDERING, "Agent is rendering animation and compositing video")
         transcript_data, plan_data = context.services.render_and_composite_video(
             context.task_dir,
@@ -818,6 +819,7 @@ def _approval_reasons(context: _RunContext, plan: AnimationPlan) -> list[dict]:
         for animation in plan.animations
         if animation.type == "media_visual"
         and animation.parameters.enabled
+        and not animation.parameters.asset_id.startswith("media_upload_")
         and plan.media_provider in {"knowledge", "wikimedia_commons", "pexels", "manual"}
     )
     if not external_visual_count:
@@ -914,8 +916,11 @@ def _apply_persisted_decision(
     approved_plan = approval.get("candidate_plan")
     if approved_plan is None:
         raise AgentWorkflowError("Approved Agent decision has no validated plan")
+    # The winning decision persists caption corrections in the same transaction.
+    task = get_task(context.task_id) if decision == "edited" else None
     updated = {
         **state,
+        "transcript": task["transcript"] if task and task.get("transcript") else state["transcript"],
         "plan_candidate": approved_plan,
         "plan": AnimationPlan.model_validate(approved_plan).model_dump(),
         "validation_violations": [],

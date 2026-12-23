@@ -129,6 +129,7 @@
           <section id="upload-panel" class="panel upload-panel" aria-labelledby="upload-heading">
             <div class="panel-heading"><div><p class="eyebrow" data-i18n="sourceEyebrow">第一步</p><h2 id="upload-heading" data-i18n="uploadTitle">添加口播原片</h2><p data-i18n="uploadDescription">支持最大 100 MB 的 MP4 文件。素材将保存在本地任务目录。</p></div></div>
             <form id="upload-form" class="upload-layout">
+              <div class="footage-column">
               <label id="drop-zone" class="drop-zone" for="video-file">
                 <input id="video-file" class="file-input" type="file" accept="video/mp4,.mp4" required />
                 <span class="upload-icon"><svg aria-hidden="true"><use href="#icon-upload" /></svg></span>
@@ -136,6 +137,17 @@
                 <span id="file-name" data-i18n="noFileChosen">尚未选择文件</span>
                 <small data-i18n="dropHint">MP4 · 最大 100 MB</small>
               </label>
+              <section id="personal-library" class="personal-library" hidden>
+                <div class="personal-heading">
+                  <strong data-i18n="personalTitle">我的素材（可选）</strong>
+                  <button class="button button-secondary button-small" type="button" id="pick-materials" data-i18n="addPersonal">＋ 添加素材</button>
+                  <input id="personal-files" type="file" multiple accept=".jpg,.jpeg,.png,.mp4" hidden>
+                </div>
+                <p data-i18n="personalHelp">JPG、PNG 或 MP4，最多 8 个，单个 20 MB，合计 50 MB。填写口播中出现的关键词，留空按文件名匹配。视频素材静音。</p>
+                <div id="personal-list"></div>
+                <span id="personal-error" role="alert"></span>
+              </section>
+              </div>
               <div class="setup-panel">
                 <div class="setup-heading"><span class="setup-number">01</span><div><strong data-i18n="generationSettings">生成设置</strong><small data-i18n="settingsHint">推荐配置适合正式本地处理</small></div></div>
                 <label class="field"><span data-i18n="workflowMode">工作流模式</span><select id="workflow-mode"><option value="standard" selected data-i18n="workflowStandard">标准工作流（稳定）</option><option value="agent" data-i18n="workflowAgent">Agent 工作流</option></select></label>
@@ -170,16 +182,22 @@
           </section>
 
           <section id="approval-panel" class="panel approval-panel" aria-labelledby="approval-heading" hidden>
-            <div class="approval-heading"><div><p class="eyebrow" data-i18n="approvalEyebrow">需要人工决策</p><h2 id="approval-heading" data-i18n="approvalTitle">审核 Agent 动画计划</h2><p data-i18n="approvalHelp">确认后从持久 Checkpoint 继续；编辑会再次经过服务端 schema、规划规则与安全区校验。</p></div><span class="status-pill" data-status="awaiting_approval" data-i18n="statusAwaitingApproval">等待审批</span></div>
+            <div class="approval-heading"><div><p class="eyebrow" data-i18n="approvalEyebrow">需要人工决策</p><h2 id="approval-heading" data-i18n="approvalTitle">确认字幕与分镜</h2><p data-i18n="approvalHelp">核对口播与上屏文字。改字幕后请同时检查标题，两处修改会一起保存。</p></div><span class="status-pill" data-status="awaiting_approval" data-i18n="statusAwaitingApproval">等待审批</span></div>
             <div id="approval-reasons" class="approval-reasons"></div>
+            <h3 class="scene-heading" data-i18n="approvalPlanLabel">动画分镜</h3>
+            <div id="approval-plan" class="scene-list"></div>
+            <details class="caption-drawer"><summary data-i18n="captionList">全部字幕</summary>
+              <p data-i18n="captionNote">改错字会保留原句时间。标题可以单独精简。</p>
+              <div id="approval-captions" class="scene-list"></div>
+              <button id="replan-scenes" type="button" class="button button-secondary button-small" data-i18n="rebuildScenes">根据字幕生成分镜</button>
+            </details>
             <div id="approval-evidence" class="evidence-list" aria-live="polite"></div>
-            <label class="field"><span data-i18n="approvalPlanLabel">待审批动画计划 JSON</span><textarea id="approval-plan" class="approval-plan" spellcheck="false"></textarea></label>
             <p id="approval-error" class="form-error" role="alert"></p>
-            <div class="approval-actions"><button id="approve-plan" class="button button-primary" type="button" data-i18n="approvePlan">批准并继续</button><button id="edit-plan" class="button button-secondary" type="button" data-i18n="editPlan">验证修改并继续</button><button id="reject-plan" class="button button-ghost" type="button" data-i18n="rejectPlan">拒绝任务</button></div>
+            <div class="approval-actions"><button id="approve-plan" class="button button-primary" type="button" data-i18n="approvePlan">批准并继续</button><button id="edit-plan" class="button button-secondary" type="button" data-i18n="editPlan">保存修改并继续</button><button id="reject-plan" class="button button-ghost" type="button" data-i18n="rejectPlan">拒绝任务</button></div>
           </section>
 
           <section id="result" class="result-section" aria-labelledby="result-heading" hidden>
-            <div class="result-heading"><div><p class="eyebrow" data-i18n="resultEyebrow">生成完成</p><h2 id="result-heading" data-i18n="resultTitle">成片已准备好</h2><p data-i18n="resultDescription">先检查播放效果，再进入下方高级审核区调整转写、动画或素材。</p></div><a id="download" class="button button-primary" download><span data-i18n="downloadResult">下载成片</span><svg aria-hidden="true"><use href="#icon-arrow" /></svg></a></div>
+            <div class="result-heading"><div><p class="eyebrow" data-i18n="resultEyebrow">生成完成</p><h2 id="result-heading" data-i18n="resultTitle">成片已准备好</h2><p data-i18n="resultDescription">先检查播放效果，再进入下方高级审核区调整转写、动画或素材。</p></div><button id="reuse-source" class="button button-secondary" type="button" data-i18n="reuseSource">用原片添加素材</button><a id="download" class="button button-primary" download><span data-i18n="downloadResult">下载成片</span><svg aria-hidden="true"><use href="#icon-arrow" /></svg></a></div>
             <div class="result-grid">
               <div class="preview-card"><div class="preview-shell"><video id="preview" controls preload="metadata"></video></div></div>
               <aside class="result-summary">
@@ -202,12 +220,18 @@
                 <button id="tab-activity" role="tab" type="button" aria-selected="false" aria-controls="panel-activity" data-tab="activity" data-i18n="activityTab">任务记录</button>
               </div>
               <div id="panel-transcript" class="tab-panel" role="tabpanel" aria-labelledby="tab-transcript" data-tab-panel="transcript">
-                <div class="editor-heading"><div><h3 data-i18n="transcriptTitle">转写文本 JSON</h3><p data-i18n="transcriptHelp">修改分段文本后保存，后端会沿用原时间区间并重新规划动画。</p></div><span class="code-label">JSON</span></div>
-                <label class="sr-only" for="transcript" data-i18n="transcriptTitle">转写文本 JSON</label><textarea id="transcript" spellcheck="false"></textarea>
+                <div class="editor-heading"><div><h3 data-i18n="transcriptTitle">逐句校对字幕</h3><p data-i18n="transcriptHelp"></p></div></div>
+                <div id="transcript-cards" class="scene-list"></div>
+                <details class="developer-data"><summary data-i18n="advancedData">开发者选项</summary>
+                  <textarea id="transcript" spellcheck="false" aria-label="逐句校对字幕"></textarea>
+                </details>
               </div>
               <div id="panel-plan" class="tab-panel" role="tabpanel" aria-labelledby="tab-plan" data-tab-panel="plan" hidden>
-                <div class="editor-heading"><div><h3 data-i18n="planTitle">动画计划 JSON</h3><p data-i18n="planHelp">可检查时间轴、模板参数和已选素材。无效修改会由后端安全校验拒绝。</p></div><span class="code-label">JSON</span></div>
-                <label class="sr-only" for="plan" data-i18n="planTitle">动画计划 JSON</label><textarea id="plan" spellcheck="false"></textarea>
+                <div class="editor-heading"><div><h3 data-i18n="planTitle">调整动画文字</h3><p data-i18n="planHelp"></p></div></div>
+                <div id="plan-cards" class="scene-list"></div>
+                <details class="developer-data"><summary data-i18n="advancedData">开发者选项</summary>
+                  <textarea id="plan" spellcheck="false" aria-label="调整动画文字"></textarea>
+                </details>
               </div>
               <div id="panel-patch" class="tab-panel agent-only" role="tabpanel" aria-labelledby="tab-patch" data-tab-panel="patch" hidden>
                 <div class="editor-heading"><div><h3 data-i18n="planPatchTitle">自然语言计划修改</h3><p data-i18n="planPatchHelp">先预览强类型逐项修改；批准不会改变正式计划，只有应用后才会重新校验和渲染。</p></div></div>
@@ -218,6 +242,7 @@
               </div>
               <div id="panel-media" class="tab-panel" role="tabpanel" aria-labelledby="tab-media" data-tab-panel="media" hidden>
                 <div class="editor-heading"><div><h3 data-i18n="reviewTitle">外部 B-roll 素材审核</h3><p class="warning-copy" data-i18n="reviewNote">外部素材仅用于效果验证原型。商业发布前必须人工审核来源、权利、准确性和适用性。</p></div></div>
+                <div id="personal-report" class="personal-report" hidden></div>
                 <div id="media-list" class="media-list"></div>
                 <div class="media-search-panel">
                   <div class="media-search-row"><label class="field field-grow"><span data-i18n="searchQueryLabel">搜索词</span><input id="media-query" placeholder="例如：supermarket product" data-i18n-placeholder="searchPlaceholder" /></label><label class="field"><span data-i18n="mediaTypeLabel">类型</span><select id="media-kind"><option value="external_image" data-i18n="imageKind">图片</option><option value="external_video" data-i18n="videoKind">视频</option></select></label><button id="search-media" class="button button-secondary align-end" type="button" data-i18n="searchButton">搜索素材</button></div>
@@ -239,7 +264,7 @@
                 <div id="agent-trace-summary" class="agent-trace-summary"></div>
                 <ol id="agent-trace-list" class="event-list agent-trace-list"></ol>
               </div>
-              <div class="review-footer"><p data-i18n="replanNote">修改转写后保存时，后端会根据修改后的文本自动重建动画计划，并清理旧素材派生数据。</p><button id="save-review" class="button button-primary" type="button" data-i18n="saveReview">保存修改并重新渲染</button></div>
+              <div class="review-footer"><p data-i18n="replanNote">修改字幕会重新生成分镜。若同时修改了分镜，将保留手动编辑的计划。</p><button id="save-review" class="button button-primary" type="button" data-i18n="saveReview">保存修改并重新渲染</button></div>
             </section>
           </section>
         </section>

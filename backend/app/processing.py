@@ -182,7 +182,10 @@ def render_and_composite_video(
     write_remotion_props(props_file, props)
 
     def render_overlay() -> None:
-        _run(remotion_render_command(overlay, props_file), cwd=RENDERER_ROOT, task_id=task_id)
+        command = remotion_render_command(overlay, props_file)
+        if any("static_file" in asset for asset in props["mediaAssets"]):
+            command.append(f"--public-dir={safe_dir / 'uploads'}")
+        _run(command, cwd=RENDERER_ROOT, task_id=task_id)
         try:
             verify_overlay_has_alpha(overlay)
         except QualityValidationError as exc:

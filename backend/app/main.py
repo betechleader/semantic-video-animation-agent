@@ -5,6 +5,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 from uuid import uuid4
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, status
@@ -38,11 +39,12 @@ from .errors import AppError
 from .logging_config import configure_logging
 from .metrics import TaskMetrics, initialize_initial_metrics, read_metrics
 from .media_providers import MediaProviderError, get_media_provider_by_name, load_candidates, manual_candidate, save_candidates
+from .personal_media import place_materials, read_materials, save_materials
 from .process_control import process_registry
 from .planning_rules import PlanningRuleError, validate_animation_plan
 from .quality import QualityValidationError, validate_animation_safe_areas
 from .providers import TranscriptAnimationPlanningProvider
-from .schemas import AgentApprovalEdit, AnimationPlan, KnowledgeSearchRequest, ManualMediaCandidateInput, MediaSearchRequest, PlanPatch, PlanPatchApprovalRequest, PlanPatchPreviewRequest, PlanPatchRejectRequest, ReviewUpdate, Transcript, VideoMetadata
+from .schemas import AgentApprovalEdit, ApprovalSubtitles, AnimationPlan, KnowledgeSearchRequest, ManualMediaCandidateInput, MediaSearchRequest, PlanPatch, PlanPatchApprovalRequest, PlanPatchPreviewRequest, PlanPatchRejectRequest, ReviewUpdate, Transcript, VideoMetadata
 from .storage import StorageService
 from .video import VideoProbeError, probe_video
 from .workflow import start_review_task, start_task
@@ -120,12 +122,15 @@ async def save_mp4(upload: UploadFile, destination: Path) -> None:
 @app.post("/api/videos", status_code=status.HTTP_202_ACCEPTED)
 async def upload_video(
     request: Request,
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile | None, File()] = None,
     processing_profile: str = Form("configured"),
     media_provider: str = Form("mock"),
     workflow_mode: str = Form("standard"),
     director_instruction: str | None = Form(None),
     approval_policy: str = Form("never"),
+    materials: Annotated[list[UploadFile] | None, File()] = None,
+    material_keywords: Annotated[list[str] | None, Form()] = None,
+    source_task_id: Annotated[str | None, Form()] = None,
 ) -> dict:
     if workflow_mode not in {"standard", "agent"}:
         raise HTTPException(status_code=422, detail="workflow_mode must be standard or agent")
@@ -148,6 +153,18 @@ async def upload_video(
     if workflow_mode == "standard":
         normalized_instruction = None
         approval_policy = "never"
+    if source_task_id:
+        if file is not None or not materials:
+            raise HTTPException(422, "Choose one source and supply additional materials")
+        previous = get_task(source_task_id)
+        if not previous or previous["status"] != "completed":
+            raise HTTPException(404, "Completed source task not found")
+        old_source = StorageService(STORAGE_ROOT).task_directory(source_task_id) / "source.mp4"
+        if not old_source.is_file() or old_source.is_symlink():
+            raise HTTPException(404, "Source video is no longer available")
+        file = UploadFile(file=old_source.open("rb"), filename="source.mp4")
+    if file is None:
+        raise HTTPException(422, "A source video is required")
     if not file.filename or Path(file.filename).suffix.lower() != ".mp4":
         raise HTTPException(status_code=400, detail="Only .mp4 uploads are accepted")
     task_id = str(uuid4())
@@ -158,6 +175,7 @@ async def upload_video(
     try:
         await save_mp4(file, source)
         metadata = probe_video(source)
+        await save_materials(task_dir, materials or [], material_keywords or [])
         create_task(
             task_id,
             metadata.model_dump(),
@@ -257,7 +275,7 @@ def _validate_approval_plan(task: dict, plan: AnimationPlan) -> AnimationPlan:
     """Apply every deterministic pre-render validator before consuming approval."""
 
     validated = validate_animation_plan(plan, Transcript.model_validate(task["transcript"]))
-    validated = validate_agent_plan_evidence(validated)
+    validated = validate_agent_plan_evidence(validated, Transcript.model_validate(task["transcript"]))
     metadata = VideoMetadata.model_validate(task["metadata"])
     validate_animation_safe_areas(validated, metadata.width, metadata.height)
     return validated
@@ -287,8 +305,11 @@ def _resume_after_approval(task_id: str) -> None:
 
 @app.get("/api/videos/{task_id}/approval")
 def get_video_agent_approval(task_id: str) -> dict:
-    _task, approval = _pending_agent_approval(task_id)
-    return approval
+    task, approval = _pending_agent_approval(task_id)
+    return {**approval, "subtitles": [
+        {key: segment[key] for key in ("start_ms", "end_ms", "text")}
+        for segment in (task.get("transcript") or {}).get("segments", [])
+    ]}
 
 
 @app.post("/api/videos/{task_id}/approval/approve", status_code=status.HTTP_202_ACCEPTED)
@@ -315,16 +336,56 @@ def approve_video_agent_plan(task_id: str) -> dict:
     return {"task_id": task_id, "status": "approved", "decision_version": decided["decision_version"]}
 
 
+def _approval_transcript(task: dict, edit: ApprovalSubtitles) -> Transcript:
+    stored = Transcript.model_validate(task["transcript"])
+    if not edit.subtitle_edits:
+        return stored
+    draft = stored.model_copy(deep=True)
+    for index, text in edit.subtitle_edits.items():
+        if not 0 <= index < len(draft.segments) or not text.strip():
+            raise HTTPException(422, "字幕不能为空，请检查修改的行。")
+        if len(text) > max(120, len(stored.segments[index].text)):
+            raise HTTPException(422, "单句字幕过长，请缩短后重试。")
+        draft.segments[index].text = text.strip()
+    return normalize_review_transcript(draft, stored)[0]
+
+
+def _review_plan(task_id: str, task: dict, transcript: Transcript, media_provider: str) -> AnimationPlan:
+    plan = TranscriptAnimationPlanningProvider().plan(transcript).model_copy(update={"media_provider": media_provider})
+    if task.get("workflow_mode") == "agent":
+        retrieved = retrieve_agent_evidence(RetrieveEvidenceInput(queries=build_evidence_queries(transcript)))
+        plan = AnimationPlan.model_validate(ground_candidate_with_evidence(plan.model_dump(), retrieved.evidence, transcript))
+    return place_materials(StorageService(STORAGE_ROOT).task_directory(task_id), transcript, plan)
+
+
+@app.post("/api/videos/{task_id}/approval/replan")
+def preview_agent_scenes(task_id: str, edit: ApprovalSubtitles) -> dict:
+    """Rebuild a draft locally. Only the explicit edit action can resume rendering."""
+    task, approval = _pending_agent_approval(task_id)
+    if approval["status"] != "pending" or task["status"] != "awaiting_approval":
+        raise HTTPException(409, "Agent approval has already been decided")
+    transcript = _approval_transcript(task, edit)
+    try:
+        plan = _review_plan(task_id, task, transcript, task.get("media_provider") or "mock")
+        validated = _validate_approval_plan({**task, "transcript": transcript.model_dump()}, plan)
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(422, "请检查字幕、时间轴和引用内容。") from exc
+    return {"plan": validated.model_dump()}
+
+
 @app.post("/api/videos/{task_id}/approval/edit", status_code=status.HTTP_202_ACCEPTED)
 def edit_video_agent_plan(task_id: str, edit: AgentApprovalEdit) -> dict:
     task, approval = _pending_agent_approval(task_id)
     if approval["status"] != "pending" or task["status"] != "awaiting_approval":
         raise HTTPException(status_code=409, detail="Agent approval has already been decided")
+    transcript_data = _approval_transcript(task, edit).model_dump() if edit.subtitle_edits else None
+    if transcript_data is not None:
+        task = {**task, "transcript": transcript_data}
     try:
         plan = _validate_approval_plan(task, edit.plan)
     except (EvidenceValidationError, PlanningRuleError, QualityValidationError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    decided = decide_agent_approval(task_id, "edited", plan.model_dump())
+    decided = decide_agent_approval(task_id, "edited", plan.model_dump(), transcript=transcript_data)
     if decided is None:
         raise HTTPException(status_code=409, detail="Agent approval has already been decided")
     append_task_event(
@@ -360,7 +421,7 @@ def _completed_agent_task(task_id: str) -> dict:
 
 def _validate_patched_plan(task: dict, plan: AnimationPlan) -> AnimationPlan:
     validated = validate_animation_plan(plan, Transcript.model_validate(task["transcript"]))
-    validated = validate_agent_plan_evidence(validated)
+    validated = validate_agent_plan_evidence(validated, Transcript.model_validate(task["transcript"]))
     metadata = VideoMetadata.model_validate(task["metadata"])
     validate_animation_safe_areas(validated, metadata.width, metadata.height)
     return validated
@@ -516,7 +577,7 @@ def get_video_agent_evidence(task_id: str) -> dict:
     if task.get("plan") is None:
         return {"valid": True, "count": 0, "items": []}
     try:
-        return evidence_status(AnimationPlan.model_validate(task["plan"]), _knowledge_service())
+        return evidence_status(AnimationPlan.model_validate(task["plan"]), _knowledge_service(), Transcript.model_validate(task["transcript"]))
     except (KnowledgeBaseError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -556,7 +617,10 @@ def get_video_media_review(task_id: str) -> dict:
         }
         for animation in plan["animations"] if animation["type"] == "media_visual"
     }
-    return {"assets": plan.get("media_assets", []), "usage": usage, "candidates": [_candidate_review(item) for item in candidates]}
+    used = {a["asset_id"] for a in plan.get("media_assets", []) if a.get("provider") == "user_upload"}
+    personal = [{"asset_id": key, "name": item["name"], "used": key in used}
+                for key, item in read_materials(task_dir).items()]
+    return {"assets": plan.get("media_assets", []), "usage": usage, "candidates": [_candidate_review(item) for item in candidates], "materials": personal}
 
 
 @app.post("/api/videos/{task_id}/media/search")
@@ -661,17 +725,9 @@ def save_review_and_rerender(task_id: str, review: ReviewUpdate) -> dict:
         if corrected.full_text != transcript.full_text or corrected.segments != transcript.segments:
             transcript_changed = True
         transcript = corrected
-        if transcript_changed:
-            plan = TranscriptAnimationPlanningProvider().plan(transcript).model_copy(update={
-                "media_provider": review.plan.media_provider,
-            })
-            if task.get("workflow_mode") == "agent":
-                retrieved = retrieve_agent_evidence(
-                    RetrieveEvidenceInput(queries=build_evidence_queries(transcript))
-                )
-                plan = AnimationPlan.model_validate(
-                    ground_candidate_with_evidence(plan.model_dump(), retrieved.evidence)
-                )
+        replan = transcript_changed and not review.keep_plan
+        if replan:
+            plan = _review_plan(task_id, task, transcript, review.plan.media_provider)
         else:
             # Provenance, face detections, and placements are renderer-derived.
             # Never require a browser editor to keep them synchronized with
@@ -681,7 +737,7 @@ def save_review_and_rerender(task_id: str, review: ReviewUpdate) -> dict:
             })
         plan = validate_animation_plan(plan, transcript)
         if task.get("workflow_mode") == "agent":
-            plan = validate_agent_plan_evidence(plan)
+            plan = validate_agent_plan_evidence(plan, transcript)
     except (EvidenceValidationError, PlanningRuleError, RuntimeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not start_review_render(task_id, transcript.model_dump(), plan.model_dump()):
@@ -700,7 +756,7 @@ def save_review_and_rerender(task_id: str, review: ReviewUpdate) -> dict:
         enqueue_review(task_id)
     else:
         start_review_task(task_id, task_dir, VideoMetadata.model_validate(task["metadata"]), transcript, plan, task["trace_id"])
-    return {"task_id": task_id, "status": "rendering", "transcript": transcript, "plan": plan, "replanned": transcript_changed}
+    return {"task_id": task_id, "status": "rendering", "transcript": transcript, "plan": plan, "replanned": replan}
 
 
 @app.get("/health/live")
