@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from .audio import AudioService
+from .fulltext import analyze_script
 from .asr_corrections import correct_transcript, load_phrase_corrections
 from .config import KNOWLEDGE_ROOT, MODEL_ROOT, SETTINGS
 from .knowledge_base import KnowledgeBaseService
@@ -34,7 +35,7 @@ def resolve_asr_provider(processing_profile: str = "configured") -> SpeechRecogn
 
     asr_name = (
         "faster_whisper"
-        if processing_profile == "real"
+        if processing_profile in {"real", "ai"}
         else "mock"
         if processing_profile == "mock"
         else SETTINGS.asr_provider
@@ -53,7 +54,7 @@ def resolve_planning_provider(processing_profile: str = "configured") -> Animati
 
     planner_name = (
         "rule_based"
-        if processing_profile == "real"
+        if processing_profile in {"real", "ai"}
         else "mock"
         if processing_profile == "mock"
         else SETTINGS.planner_provider
@@ -97,6 +98,11 @@ def correct_asr_transcript(transcript: Transcript) -> Transcript:
 
     rules = load_phrase_corrections(SETTINGS.asr_correction_dictionary_path)
     return correct_transcript(transcript, rules)
+
+
+def apply_fulltext(transcript: Transcript, processing_profile: str) -> Transcript:
+    """Run once at the correction boundary. The Agent checkpoint carries the approved proposals."""
+    return analyze_script(transcript) if processing_profile == "ai" else transcript
 
 
 def build_animation_plan(
@@ -151,6 +157,14 @@ def plan_agent_candidate(
                 repair_attempt=value.repair_attempt,
                 evidence=[item.model_dump() for item in value.evidence],
             )
+        elif isinstance(planner, TranscriptAnimationPlanningProvider) and value.transcript.analysis:
+            # Place titles after unsupported visuals have been removed from the time budget.
+            base = planner.plan(value.transcript, defer_highlights=True)
+            grounded = AnimationPlan.model_validate(
+                ground_candidate_with_evidence(base.model_dump(), value.evidence, value.transcript)
+            )
+            plan = planner.schedule_highlights(grounded, value.transcript)
+            return {**plan.model_dump(), "media_provider": selected_media_provider}
         else:
             candidate = planner.plan(value.transcript)
         if isinstance(candidate, AnimationPlan):

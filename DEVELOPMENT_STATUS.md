@@ -1,5 +1,20 @@
 # Development Status
 
+## Local understanding of personal footage
+
+- The standard workflow, Agent and approval replanning use the same placement function. Explicit terms take priority, then filenames, then optional CPU-only CLIP labels. The visual classifier uses 50 subject descriptions and additional negative examples. A video needs agreement in at least two of three samples from the first three seconds. The renderer keeps the foreground in frame, fills the backdrop with a dimmed, blurred copy, and fades both layers with the source narration intact.
+- Approval and result pages explain the selected term, actual interval and skipped or disabled files. Task-local labels are reused when subtitles change. The normalized upload hash is verified before reusing a label during replanning. An explicit setup script downloads pinned ONNX files and verifies checksums. No task downloads weights or sends personal footage to a vision API.
+- Verified the local model using a synthetic Mandarin camping sample and generic filenames. The Agent paused for approval and rendered a 540 × 960, 30 fps video. Day and night tent illustrations appeared at 4.04–7.04 and 10.96–11.80 seconds, respectively. A low-confidence abstract clip was skipped. Checked the rendered frames, narration waveform and approval UI at 390 and 1280 pixels. The sample is too small to estimate general accuracy. The model is limited to its configured topics and center crops.
+- Local verification passed 252 Python tests, 10 renderer tests, TypeScript, Remotion bundling, JavaScript syntax, focused Ruff and offline Agent evaluation. Model files, runtime tasks and generated examples stay in ignored storage.
+
+## Local AI full-script review
+
+- Added the `ai` profile for both execution paths. The browser selects it with local media by default. Existing API defaults and the previous planning providers remain available. This feature uses a loopback-only chat-completions client. It sends indexed captions without filenames, audio, personal material, credentials or raw ASR snapshots.
+- Checked edits retain the original recognition record and use existing word times. Substitutions require matching pronunciation. Guardrails check numbers, negation and timing. The Agent schedules AI titles after evidence checks, then picks personal footage. Approval and result screens distinguish inference, fallback, edit counts and selected titles.
+- Verified with a local quantized Qwen model, a synthetic homophone example and two synthesized Mandarin videos. One standard run declined an unsuitable short label and kept a timeline. The Agent sample passed the approval boundary and rendered a 716-frame clip with three verified titles. An earlier test asset had unequal audio/video lengths and was regenerated with aligned tracks before the successful run. No personal recording was sent to a model for these tests.
+- Local checks passed 241 Python tests, 7 renderer tests, TypeScript, Remotion build, focused Ruff, JS syntax and offline Agent evaluation. Checked the approval UI at 390 and 1280 px with the generated test plan. No remote CI result is claimed.
+- Model coverage is limited. Automatic review only runs for eligible new uploads, keeps at most one edit per segment, and leaves complex rewrites for human review. Longer scripts and unavailable or malformed replies use local rules. The runtime, weights and experimental media are local only.
+
 ## P12.4 follow-up · Human review, caption corrections and shorter titles
 
 - Approval now shows time ranges, spoken lines and editable display copy. A separate caption list and local replan preview allow corrections before rendering. The winning approval decision and corrected transcript are stored atomically. The resumed renderer reads the edited transcript. Completed-task editors default to plain fields and retain collapsed developer controls.

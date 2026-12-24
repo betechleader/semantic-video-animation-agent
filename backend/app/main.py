@@ -39,7 +39,7 @@ from .errors import AppError
 from .logging_config import configure_logging
 from .metrics import TaskMetrics, initialize_initial_metrics, read_metrics
 from .media_providers import MediaProviderError, get_media_provider_by_name, load_candidates, manual_candidate, save_candidates
-from .personal_media import place_materials, read_materials, save_materials
+from .personal_media import material_report, place_materials, save_materials
 from .process_control import process_registry
 from .planning_rules import PlanningRuleError, validate_animation_plan
 from .quality import QualityValidationError, validate_animation_safe_areas
@@ -131,11 +131,12 @@ async def upload_video(
     materials: Annotated[list[UploadFile] | None, File()] = None,
     material_keywords: Annotated[list[str] | None, Form()] = None,
     source_task_id: Annotated[str | None, Form()] = None,
+    material_vision: Annotated[bool, Form()] = True,
 ) -> dict:
     if workflow_mode not in {"standard", "agent"}:
         raise HTTPException(status_code=422, detail="workflow_mode must be standard or agent")
-    if processing_profile not in {"configured", "real", "mock"}:
-        raise HTTPException(status_code=422, detail="processing_profile must be configured, real, or mock")
+    if processing_profile not in {"configured", "real", "mock", "ai"}:
+        raise HTTPException(status_code=422, detail="processing_profile must be configured, real, ai, or mock")
     if media_provider not in {"mock", "manual", "knowledge", "wikimedia_commons", "pexels"}:
         raise HTTPException(status_code=422, detail="media_provider must be mock, manual, knowledge, wikimedia_commons, or pexels")
     if workflow_mode == "agent" and approval_policy not in {"never", "on_risk", "always"}:
@@ -175,7 +176,7 @@ async def upload_video(
     try:
         await save_mp4(file, source)
         metadata = probe_video(source)
-        await save_materials(task_dir, materials or [], material_keywords or [])
+        await save_materials(task_dir, materials or [], material_keywords or [], vision=material_vision)
         create_task(
             task_id,
             metadata.model_dump(),
@@ -306,7 +307,11 @@ def _resume_after_approval(task_id: str) -> None:
 @app.get("/api/videos/{task_id}/approval")
 def get_video_agent_approval(task_id: str) -> dict:
     task, approval = _pending_agent_approval(task_id)
-    return {**approval, "subtitles": [
+    stored = task.get("transcript") or {}
+    task_dir = StorageService(STORAGE_ROOT).task_directory(task_id)
+    return {**approval, "analysis": stored.get("analysis"),
+            "materials": material_report(task_dir, approval.get("candidate_plan"), stored),
+            "corrections": stored.get("corrections", []), "subtitles": [
         {key: segment[key] for key in ("start_ms", "end_ms", "text")}
         for segment in (task.get("transcript") or {}).get("segments", [])
     ]}
@@ -351,10 +356,12 @@ def _approval_transcript(task: dict, edit: ApprovalSubtitles) -> Transcript:
 
 
 def _review_plan(task_id: str, task: dict, transcript: Transcript, media_provider: str) -> AnimationPlan:
-    plan = TranscriptAnimationPlanningProvider().plan(transcript).model_copy(update={"media_provider": media_provider})
+    planner = TranscriptAnimationPlanningProvider()
+    plan = planner.plan(transcript, defer_highlights=True).model_copy(update={"media_provider": media_provider})
     if task.get("workflow_mode") == "agent":
         retrieved = retrieve_agent_evidence(RetrieveEvidenceInput(queries=build_evidence_queries(transcript)))
         plan = AnimationPlan.model_validate(ground_candidate_with_evidence(plan.model_dump(), retrieved.evidence, transcript))
+    plan = planner.schedule_highlights(plan, transcript)
     return place_materials(StorageService(STORAGE_ROOT).task_directory(task_id), transcript, plan)
 
 
@@ -370,7 +377,9 @@ def preview_agent_scenes(task_id: str, edit: ApprovalSubtitles) -> dict:
         validated = _validate_approval_plan({**task, "transcript": transcript.model_dump()}, plan)
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(422, "请检查字幕、时间轴和引用内容。") from exc
-    return {"plan": validated.model_dump()}
+    task_dir = StorageService(STORAGE_ROOT).task_directory(task_id)
+    return {"plan": validated.model_dump(),
+            "materials": material_report(task_dir, validated.model_dump(), transcript.model_dump())}
 
 
 @app.post("/api/videos/{task_id}/approval/edit", status_code=status.HTTP_202_ACCEPTED)
@@ -617,9 +626,7 @@ def get_video_media_review(task_id: str) -> dict:
         }
         for animation in plan["animations"] if animation["type"] == "media_visual"
     }
-    used = {a["asset_id"] for a in plan.get("media_assets", []) if a.get("provider") == "user_upload"}
-    personal = [{"asset_id": key, "name": item["name"], "used": key in used}
-                for key, item in read_materials(task_dir).items()]
+    personal = material_report(task_dir, plan, task.get("transcript"))
     return {"assets": plan.get("media_assets", []), "usage": usage, "candidates": [_candidate_review(item) for item in candidates], "materials": personal}
 
 

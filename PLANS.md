@@ -57,6 +57,7 @@ See [口播动效升级提纲与入门指南](MOTION_GUIDE.md) for the example, 
 | P12.4 Select visuals automatically and preserve evidence checks | COMPLETED |
 | P12.4 User images and muted cutaways timed to spoken phrases, including reuse of a completed source | COMPLETED |
 | P12.4 follow-up Review scenes and subtitles in plain language, correct speech errors and condense animated titles | COMPLETED |
+| Local AI full-script review with guarded homophone corrections, filler cleanup, ranked highlights and offline fallback | COMPLETED |
+| AI 素材理解 · 本机 CLIP 识别图像和视频帧，优先手填词，展示匹配理由与时段，低置信度跳过，横竖屏适配 | COMPLETED |
 | P12.5 Reuse motion components and visual styles | PLANNED |
 | P12.6 Preview and adjust individual segments in the existing editor | PLANNED |
-| AI 素材理解 · 从图片和视频关键帧提取内容标签，匹配口播，保留手动关键词和低置信度跳过选项 | PLANNED |

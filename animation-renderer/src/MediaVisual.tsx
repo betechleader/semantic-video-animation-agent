@@ -1,5 +1,6 @@
 import React from 'react';
 import {Img, OffthreadVideo, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {cutawayMotion} from './cutawayMotion';
 import type {MediaPlacement, MediaVisualProps} from './types';
 
 type PositionedMediaVisualProps = MediaVisualProps & {placement?: MediaPlacement};
@@ -16,18 +17,32 @@ export const MediaVisual: React.FC<PositionedMediaVisualProps> = (props) => {
   const scale = interpolate(progress, [0, 1], [0.92, 1], {extrapolateRight: 'clamp'});
   const isFullScreen = props.display_mode === 'full_screen' || props.placement?.reason === 'full_screen';
   const personal = props.asset_id.startsWith("media_upload_");
-  const media = props.data_uri
-    ? props.mime_type?.startsWith('video/')
+  const renderLayer = (fit: 'cover' | 'contain') => {
+    if (!props.data_uri) return null;
+    const style = {width: '100%', height: '100%', objectFit: fit};
+    return props.mime_type?.startsWith('video/')
       ? <Sequence from={startFrame} durationInFrames={endFrame - startFrame} layout="none">
-          <OffthreadVideo src={props.data_uri} muted style={{width: '100%', height: '100%', objectFit: personal ? 'contain' : 'cover'}} />
+          <OffthreadVideo src={props.data_uri} muted style={style} />
         </Sequence>
-      : <Img src={props.data_uri} style={{width: '100%', height: '100%', objectFit: isFullScreen ? 'contain' : 'cover'}} />
-    : null;
+      : <Img src={props.data_uri} style={style} />;
+  };
+  const media = renderLayer(personal || (isFullScreen && !props.mime_type?.startsWith('video/')) ? 'contain' : 'cover');
+  if (isFullScreen && personal) {
+    const motion = cutawayMotion(localFrame, endFrame - startFrame, fps);
+    const blur = Math.max(12, Math.round(Math.min(props.width, props.height) * 0.045));
+    return <div style={{position: 'absolute', inset: 0, opacity: motion.opacity, overflow: 'hidden', zIndex: 7, background: '#111827'}}>
+      <div aria-hidden style={{position: 'absolute', inset: -blur * 2, filter: `blur(${blur}px) brightness(0.62)`, transform: `scale(${motion.backgroundScale})`}}>
+        {renderLayer('cover')}
+      </div>
+      <div style={{position: 'absolute', inset: 0, transform: `scale(${motion.scale})`}}>{media}</div>
+      <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 58%, rgba(0,0,0,.72) 100%)'}} />
+    </div>;
+  }
   if (isFullScreen) {
     return <div style={{position: 'absolute', inset: 0, opacity, transform: `scale(${scale})`, transformOrigin: 'center', overflow: 'hidden', zIndex: 7, background: '#111827'}}>
       {media}
       <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,.06) 40%, rgba(0,0,0,.76) 100%)'}} />
-      {!personal && <div style={{position: 'absolute', top: '5%', left: '6%', color: '#fff', fontFamily: 'KnowledgeChinese, Microsoft YaHei, sans-serif', fontSize: Math.max(18, Math.round(props.width / 28)), fontWeight: 800, textShadow: '0 3px 9px rgba(0,0,0,.75)', borderLeft: `6px solid ${props.accent_color}`, paddingLeft: 10}}>{props.title}</div>}
+      <div style={{position: 'absolute', top: '5%', left: '6%', color: '#fff', fontFamily: 'KnowledgeChinese, Microsoft YaHei, sans-serif', fontSize: Math.max(18, Math.round(props.width / 28)), fontWeight: 800, textShadow: '0 3px 9px rgba(0,0,0,.75)', borderLeft: `6px solid ${props.accent_color}`, paddingLeft: 10}}>{props.title}</div>
     </div>;
   }
   const size = Math.max(112, Math.min(300, Math.round(props.width * 0.34)));

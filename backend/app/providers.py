@@ -10,10 +10,11 @@ import requests
 from pydantic import ValidationError
 
 from .motion_selection import apply_spoken_graphics, spoken_graphics
+from .fulltext import supported_title
 from .title_copy import short_title
 from .mock_services import create_mock_plan, create_mock_transcript
 from .planning_rules import PlanningRuleError, validate_animation_plan
-from .schemas import AnimationPlan, Transcript
+from .schemas import Animation, AnimationPlan, SemanticSegment, Transcript
 
 
 class SpeechRecognitionProvider(Protocol):
@@ -251,7 +252,7 @@ class TranscriptAnimationPlanningProvider:
                 return {"variant": "number_list", "headline": "要点", "items": items}
         return None
 
-    def plan(self, transcript: Transcript) -> AnimationPlan:
+    def plan(self, transcript: Transcript, *, defer_highlights: bool = False) -> AnimationPlan:
         animations = []
         semantic_segments = []
         last_start_ms = -self._minimum_gap_ms
@@ -348,7 +349,52 @@ class TranscriptAnimationPlanningProvider:
                     "parameters": {"text": "仅字幕", "color": "#FFD400", "position": "top-right"},
                 })
         plan = AnimationPlan(animations=animations, semantic_segments=semantic_segments)
-        return validate_animation_plan(apply_spoken_graphics(plan, transcript), transcript)
+        plan = apply_spoken_graphics(plan, transcript)
+        if not defer_highlights:
+            plan = self.schedule_highlights(plan, transcript)
+        return validate_animation_plan(plan, transcript)
+
+    def schedule_highlights(self, plan: AnimationPlan, transcript: Transcript) -> AnimationPlan:
+        """Keep diagrams and footage, then schedule AI highlights in priority order."""
+        if not transcript.analysis or not transcript.analysis.highlights:
+            return plan
+        kept = [a for a in plan.animations if a.type != "keyword_pop"]
+        selected = []
+        for suggestion in transcript.analysis.highlights:
+            if not supported_title(suggestion, transcript):
+                continue
+            segment = transcript.segments[suggestion.id]
+            start, _ = self._time_anchor(segment, suggestion.anchor, self._maximum_duration_ms)
+            # A late anchor still needs time to read. Stay inside its spoken segment.
+            if segment.end_ms - start < 700:
+                start = max(segment.start_ms, segment.end_ms - 1000)
+            end = min(segment.end_ms, start + self._maximum_duration_ms)
+            if end - start < 700:
+                continue
+            cue = Animation(
+                id=f"animation_script_{suggestion.id}", type="keyword_pop", template_id="keyword_pop_v1",
+                trigger_text=suggestion.anchor, start_ms=start, end_ms=end, selection_reason="script_summary",
+                parameters={"text": suggestion.title, "color": "#FFD400", "position": "top-right"},
+            )
+            candidate = plan.model_copy(update={"animations": [*kept, *selected, cue]})
+            try:
+                validate_animation_plan(candidate, transcript)
+            except PlanningRuleError:
+                continue
+            selected.append(cue)
+        if not selected:
+            return plan
+        # Do not fill pauses with lower priority rule-generated titles.
+        animations = sorted(kept + selected, key=lambda a: a.start_ms)
+        semantic = [
+            {"id": f"semantic_script_{i}", "text": a.trigger_text[:240], "start_ms": a.start_ms,
+             "end_ms": a.end_ms, "intent": "summary", "keywords": [a.parameters.text]}
+            for i, a in enumerate(selected)
+        ]
+        return plan.model_copy(update={
+            "animations": animations,
+            "semantic_segments": [SemanticSegment.model_validate(item) for item in semantic],
+        })
 
 
 class LocalLlmAnimationPlanningProvider:

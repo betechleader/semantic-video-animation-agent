@@ -271,7 +271,8 @@ def ground_candidate_with_evidence(
                 selection_reason=(
                     "abstract_visual_packaging"
                     if animation.type in {"media_visual", "info_graphic"}
-                    else "subtitle_only" if animation.selection_reason == "subtitle_only" else "transcript_emphasis"
+                    else "subtitle_only" if animation.selection_reason == "subtitle_only"
+                    else "transcript_emphasis"
                 ),
             )
             grounded_animations.append(payload)

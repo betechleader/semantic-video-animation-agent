@@ -52,7 +52,7 @@ class CreateVideoInput(BaseModel):
         description="Base64-encoded MP4 bytes; decoded size is limited by MAX_UPLOAD_MB.",
     )
     workflow_mode: Literal["standard", "agent"] = "standard"
-    processing_profile: Literal["configured", "real", "mock"] = "configured"
+    processing_profile: Literal["configured", "real", "mock", "ai"] = "configured"
     media_provider: Literal["mock", "manual", "knowledge", "wikimedia_commons", "pexels"] = "mock"
     director_instruction: str | None = Field(default=None, max_length=DIRECTOR_INSTRUCTION_MAX_LENGTH)
     approval_policy: Literal["never", "on_risk", "always"] = "never"

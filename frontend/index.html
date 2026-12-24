@@ -144,6 +144,8 @@
                   <input id="personal-files" type="file" multiple accept=".jpg,.jpeg,.png,.mp4" hidden>
                 </div>
                 <p data-i18n="personalHelp">JPG、PNG 或 MP4，最多 8 个，单个 20 MB，合计 50 MB。填写口播中出现的关键词，留空按文件名匹配。视频素材静音。</p>
+                <label class="vision-control"><input id="material-vision" type="checkbox" checked aria-describedby="vision-hint"><span data-i18n="visionToggle">文件名没匹配时，在本机识别画面</span></label>
+                <p id="vision-hint" data-i18n="visionHint">不确定就跳过。手填关键词的素材只按关键词匹配。</p>
                 <div id="personal-list"></div>
                 <span id="personal-error" role="alert"></span>
               </section>
@@ -156,8 +158,9 @@
                   <label class="field"><span data-i18n="approvalPolicy">审批策略</span><select id="approval-policy"><option value="never" selected data-i18n="approvalNever">无需审批</option><option value="on_risk" data-i18n="approvalOnRisk">遇到风险时审批</option><option value="always" data-i18n="approvalAlways">始终审批</option></select></label>
                   <p class="field-help" data-i18n="agentSettingsHelp">Agent 将按真实节点执行；导演指令只进入 Agent 状态，审批会在渲染前暂停。</p>
                 </div>
-                <label class="field"><span data-i18n="processingMode">处理模式</span><select id="processing-profile"><option value="real" selected data-i18n="profileReal">真实转写 + 语义规划（推荐）</option><option value="mock" data-i18n="profileMock">Mock 测试文案</option><option value="configured" data-i18n="profileConfigured">使用服务端环境变量</option></select></label>
-                <label class="field"><span data-i18n="externalMedia">素材来源</span><select id="upload-media-provider"><option value="knowledge" selected data-i18n="providerKnowledge">知识素材组合（推荐）</option><option value="wikimedia_commons" data-i18n="providerWikimedia">仅 Wikimedia Commons</option><option value="pexels" data-i18n="providerPexels">Pexels（需要 API Key）</option><option value="mock" data-i18n="providerMock">本地原创信息图</option><option value="manual" data-i18n="providerManual">仅人工候选 URL</option></select></label>
+                <label class="field"><span data-i18n="processingMode">处理模式</span><select id="processing-profile"><option value="ai" selected data-i18n="profileAI">本地 AI 全文理解</option><option value="real" data-i18n="profileReal">真实转写 + 规则规划</option><option value="mock" data-i18n="profileMock">Mock 测试文案</option><option value="configured" data-i18n="profileConfigured">使用服务端环境变量</option></select></label>
+                <p id="ai-help" class="ai-help" data-i18n="aiHelp" hidden></p>
+                <label class="field"><span data-i18n="externalMedia">素材来源</span><select id="upload-media-provider"><option value="knowledge" data-i18n="providerKnowledge">知识素材组合</option><option value="wikimedia_commons" data-i18n="providerWikimedia">仅 Wikimedia Commons</option><option value="pexels" data-i18n="providerPexels">Pexels（需要 API Key）</option><option value="mock" selected data-i18n="providerMock">本地原创信息图</option><option value="manual" data-i18n="providerManual">仅人工候选 URL</option></select></label>
                 <div class="inline-note"><svg aria-hidden="true"><use href="#icon-shield" /></svg><span data-i18n="settingPrivacyNote">语音识别与渲染在本机完成；外部素材模式可能访问所选素材服务。</span></div>
                 <button id="upload-button" class="button button-primary button-wide" type="submit"><span data-i18n="uploadButton">上传并开始生成</span><svg aria-hidden="true"><use href="#icon-arrow" /></svg></button>
               </div>
@@ -183,6 +186,8 @@
 
           <section id="approval-panel" class="panel approval-panel" aria-labelledby="approval-heading" hidden>
             <div class="approval-heading"><div><p class="eyebrow" data-i18n="approvalEyebrow">需要人工决策</p><h2 id="approval-heading" data-i18n="approvalTitle">确认字幕与分镜</h2><p data-i18n="approvalHelp">核对口播与上屏文字。改字幕后请同时检查标题，两处修改会一起保存。</p></div><span class="status-pill" data-status="awaiting_approval" data-i18n="statusAwaitingApproval">等待审批</span></div>
+            <div id="approval-analysis" class="ai-analysis" hidden></div>
+            <div id="approval-materials" class="personal-report" hidden></div>
             <div id="approval-reasons" class="approval-reasons"></div>
             <h3 class="scene-heading" data-i18n="approvalPlanLabel">动画分镜</h3>
             <div id="approval-plan" class="scene-list"></div>
@@ -198,6 +203,7 @@
 
           <section id="result" class="result-section" aria-labelledby="result-heading" hidden>
             <div class="result-heading"><div><p class="eyebrow" data-i18n="resultEyebrow">生成完成</p><h2 id="result-heading" data-i18n="resultTitle">成片已准备好</h2><p data-i18n="resultDescription">先检查播放效果，再进入下方高级审核区调整转写、动画或素材。</p></div><button id="reuse-source" class="button button-secondary" type="button" data-i18n="reuseSource">用原片添加素材</button><a id="download" class="button button-primary" download><span data-i18n="downloadResult">下载成片</span><svg aria-hidden="true"><use href="#icon-arrow" /></svg></a></div>
+            <div id="result-analysis" class="ai-analysis" hidden></div>
             <div class="result-grid">
               <div class="preview-card"><div class="preview-shell"><video id="preview" controls preload="metadata"></video></div></div>
               <aside class="result-summary">
@@ -241,8 +247,8 @@
                 <div class="patch-actions"><button id="approve-plan-patch" class="button button-secondary" type="button" disabled data-i18n="approveSelectedPatch">批准选中项</button><button id="reject-plan-patch" class="button button-secondary" type="button" disabled data-i18n="rejectPatch">拒绝本次修改</button><button id="apply-plan-patch" class="button button-primary" type="button" disabled data-i18n="applyPatch">应用并重新渲染</button><button id="undo-plan-patch" class="button button-ghost" type="button" data-i18n="undoPatch">撤销最近修改</button></div>
               </div>
               <div id="panel-media" class="tab-panel" role="tabpanel" aria-labelledby="tab-media" data-tab-panel="media" hidden>
-                <div class="editor-heading"><div><h3 data-i18n="reviewTitle">外部 B-roll 素材审核</h3><p class="warning-copy" data-i18n="reviewNote">外部素材仅用于效果验证原型。商业发布前必须人工审核来源、权利、准确性和适用性。</p></div></div>
                 <div id="personal-report" class="personal-report" hidden></div>
+                <div class="editor-heading"><div><h3 data-i18n="reviewTitle">外部 B-roll 素材审核</h3><p class="warning-copy" data-i18n="reviewNote">外部素材仅用于效果验证原型。商业发布前必须人工审核来源、权利、准确性和适用性。</p></div></div>
                 <div id="media-list" class="media-list"></div>
                 <div class="media-search-panel">
                   <div class="media-search-row"><label class="field field-grow"><span data-i18n="searchQueryLabel">搜索词</span><input id="media-query" placeholder="例如：supermarket product" data-i18n-placeholder="searchPlaceholder" /></label><label class="field"><span data-i18n="mediaTypeLabel">类型</span><select id="media-kind"><option value="external_image" data-i18n="imageKind">图片</option><option value="external_video" data-i18n="videoKind">视频</option></select></label><button id="search-media" class="button button-secondary align-end" type="button" data-i18n="searchButton">搜索素材</button></div>

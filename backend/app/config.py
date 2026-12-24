@@ -41,6 +41,9 @@ class Settings:
     worker_lease_seconds: int
     worker_heartbeat_seconds: int
     worker_max_attempts: int
+    fulltext_base_url: str = "http://127.0.0.1:18082/v1"
+    fulltext_model: str = "qwen-local"
+    fulltext_timeout: int = 100
 
     @property
     def max_upload_bytes(self) -> int:
@@ -84,6 +87,9 @@ def load_settings() -> Settings:
         worker_poll_seconds=max(0.1, float(os.getenv("WORKER_POLL_SECONDS", "1"))),
         worker_lease_seconds=worker_lease_seconds,
         worker_heartbeat_seconds=worker_heartbeat_seconds,
+        fulltext_base_url=os.getenv("FULLTEXT_BASE_URL", "http://127.0.0.1:18082/v1"),
+        fulltext_model=os.getenv("FULLTEXT_MODEL", "qwen-local"),
+        fulltext_timeout=max(1, int(os.getenv("FULLTEXT_TIMEOUT_SECONDS", "100"))),
         worker_max_attempts=max(1, int(os.getenv("WORKER_MAX_ATTEMPTS", "3"))),
     )
 

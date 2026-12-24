@@ -527,4 +527,17 @@ textarea { display: block; width: 100%; min-height: 380px; resize: vertical; bor
 .personal-row { padding: 10px 0; border-top: 1px solid var(--border); display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; }
 .personal-row span { font-size: 13px; overflow-wrap: anywhere; }
 .personal-row input { grid-column: 1/-1; min-width: 0; background: #11141a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text); }
+.vision-control { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
+.vision-control input { width: 17px; height: 17px; flex-shrink: 0; margin: 0; accent-color: var(--accent); }
+.personal-report { background: var(--surface-soft); padding: 14px 16px; border-radius: var(--radius-md); }
+.personal-report strong { color: var(--text); }
+.material-result { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 0 12px; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+.material-result .matched { color: var(--accent); }
+.material-detail { grid-column: 2; font-variant-numeric: tabular-nums; }
 #personal-error { color: #ff9d93; font-size: 13px; }
+
+.ai-help, .ai-analysis { color: var(--text-soft); font-size: 13px; line-height: 1.65; }
+.ai-help { margin: 0; }
+.ai-analysis { border-left: 3px solid var(--accent); background: var(--surface); padding: 12px 16px; margin: 16px 0; overflow-wrap: anywhere; }
+.ai-analysis summary { cursor: pointer; color: var(--accent); margin-top: 6px; }
+.ai-analysis p { margin: 6px 0; }

@@ -3,6 +3,11 @@
 
   const translations = {
     'zh-CN': {
+      profileAI: '本地 AI 全文理解', aiHelp: '本地模型通读口播，校对错字、清理语气词并提炼重点。服务不可用或内容过长时使用规则。全程离线请选「本地原创信息图」。',
+      ai_applied: '本地 AI 已通读口播 · 采纳 {edits} 处字幕修改 · 选用 {titles} 条短标题',
+      ai_too_long: '口播超过 4000 字或 120 段，已使用规则处理全文。', ai_unavailable: '本地模型未连接或超时，已使用规则处理。',
+      ai_invalid: '模型回复格式异常，已使用规则处理。', ai_no_suggestions: '没有可采纳的 AI 建议，已保留规则结果。',
+      aiRemoved: '已删除', aiChanges: '查看本地 AI 字幕修改',
       verifiedScene: '依据口播原词生成，可在字幕中校对。',
       advancedData: '开发者选项',
       captionNote: '改错字会保留原句时间。标题可以单独精简。',
@@ -26,8 +31,14 @@
       captionList: '全部字幕',
       reuseSource: '用原片添加素材', reuseHint: '已复用原片。添加素材后生成新任务，原成片不变。仅使用这次选择的素材和设置。', needPersonal: '请先添加素材。',
       personalTitle: '我的素材（可选）', addPersonal: '＋ 添加素材', removePersonal: '移除',
-      personalHelp: 'JPG、PNG 或 MP4，最多 8 个，单个 20 MB，合计 50 MB。输入口播中的原词，用逗号分隔。留空按文件名匹配。每份素材最多展示 3 秒，视频静音。',
-      personalPlaceholder: '口播关键词，例如 旅行、海边', personalLimit: '请检查素材格式、数量和大小。', personalUnused: '未使用', personalUsed: '已使用',
+      personalHelp: 'JPG、PNG 或 MP4，最多 8 个，单个 20 MB，合计 50 MB。填写口播原词，用逗号分隔。留空先匹配文件名。每份素材最多 3 秒，视频静音。',
+      visionToggle: '文件名没匹配时，在本机识别画面', visionHint: '不确定就跳过。手填关键词的素材只按关键词匹配。',
+      visionSummary: '我的素材 · 已匹配 {used} / {total}', visionPlanned: '拟使用',
+      vision_manual: '手填关键词', vision_filename: '文件名', vision_visual: '画面识别为「{label}」',
+      visionCue: '口播「{term}」', vision_no_match: '口播里没找到对应词', vision_no_slot: '没有合适的展示时段',
+      vision_unavailable: '本机视觉模型不可用，可手填关键词', vision_unreadable: '无法读取画面',
+      vision_uncertain: '画面识别不确定，已跳过', vision_pending: '尚未识别画面', vision_disabled: '已手动停用',
+      personalPlaceholder: '可留空，例如 帐篷、露营', personalLimit: '请检查素材格式、数量和大小。', personalUnused: '未使用', personalUsed: '已使用',
       documentTitle: '帧语工坊 · 本地 AI 创作平台', skipToContent: '跳到主要内容', primaryNavigation: '主导航', closeNavigation: '关闭导航', openNavigation: '打开导航',
       brandName: '帧语工坊', brandTagline: 'LOCAL AI STUDIO', localRunning: '本地运行', localData: '数据保存在本机', platformLabel: 'AI 视频与内容创作平台', languageLabel: '界面语言',
       navWorkspace: '工作空间', navHome: '创作首页', navTools: '功能工具', navManagement: '任务与设置', navTasks: '最近任务', navSettings: '设置',
@@ -38,7 +49,7 @@
       continueEyebrow: '快速继续', continueTitle: '最近任务', viewAll: '查看全部', noRecentTask: '还没有本机任务。创建第一个语义视频后，可从这里快速继续。', continueTask: '继续任务', recentSemanticTask: '语义视频动画任务',
       privacyEyebrow: '本地优先', privacyTitle: '创作素材留在你的电脑上', privacyDescription: '任务文件、转写和成片保存在本机存储目录。只有在你选择外部素材源时，相关搜索才会访问对应服务。',
       semanticTitle: '语义视频动画', semanticDescription: '识别口播内容，生成动态字幕、语义画面和知识型视觉包装。', newCreation: '新建创作', workflowSteps: '创作步骤', stepUpload: '上传素材', stepUploadHint: '选择视频与处理方式', stepProcess: '本地处理', stepProcessHint: '转写、规划与渲染', stepReview: '预览审核', stepReviewHint: '检查成片与高级内容',
-      readyTitle: '准备开始', ready: '请选择一个 MP4 视频开始处理。', sourceEyebrow: '第一步', uploadTitle: '添加口播原片', uploadDescription: '支持最大 100 MB 的 MP4 文件。素材将保存在本地任务目录。', dropTitle: '拖放视频到这里，或点击选择', noFileChosen: '尚未选择文件', dropHint: 'MP4 · 最大 100 MB', generationSettings: '生成设置', settingsHint: '推荐配置适合正式本地处理', workflowMode: '工作流模式', workflowStandard: '标准工作流（稳定）', workflowAgent: 'Agent 工作流', directorInstruction: '导演指令（可选）', directorInstructionPlaceholder: '例如：前三秒更抓人，减少全屏素材', approvalPolicy: '审批策略', approvalNever: '无需审批', approvalOnRisk: '遇到风险时审批', approvalAlways: '始终审批', agentSettingsHelp: 'Agent 将按真实节点执行；导演指令只进入 Agent 状态，审批会在渲染前暂停。', processingMode: '处理模式', profileReal: '真实转写 + 语义规划（推荐）', profileMock: 'Mock 测试文案', profileConfigured: '使用服务端环境变量', externalMedia: '素材来源', providerKnowledge: '知识素材组合（推荐）', providerWikimedia: '仅 Wikimedia Commons', providerPexels: 'Pexels（需要 API Key）', providerMock: '本地原创信息图', providerManual: '仅人工候选 URL', settingPrivacyNote: '语音识别与渲染在本机完成；外部素材模式可能访问所选素材服务。', uploadButton: '上传并开始生成', invalidFile: '请选择有效的 MP4 文件。',
+      readyTitle: '准备开始', ready: '请选择一个 MP4 视频开始处理。', sourceEyebrow: '第一步', uploadTitle: '添加口播原片', uploadDescription: '支持最大 100 MB 的 MP4 文件。素材将保存在本地任务目录。', dropTitle: '拖放视频到这里，或点击选择', noFileChosen: '尚未选择文件', dropHint: 'MP4 · 最大 100 MB', generationSettings: '生成设置', settingsHint: '推荐配置适合正式本地处理', workflowMode: '工作流模式', workflowStandard: '标准工作流（稳定）', workflowAgent: 'Agent 工作流', directorInstruction: '导演指令（可选）', directorInstructionPlaceholder: '例如：前三秒更抓人，减少全屏素材', approvalPolicy: '审批策略', approvalNever: '无需审批', approvalOnRisk: '遇到风险时审批', approvalAlways: '始终审批', agentSettingsHelp: 'Agent 将按真实节点执行；导演指令只进入 Agent 状态，审批会在渲染前暂停。', processingMode: '处理模式', profileReal: '真实转写 + 规则规划', profileMock: 'Mock 测试文案', profileConfigured: '使用服务端环境变量', externalMedia: '素材来源', providerKnowledge: '知识素材组合', providerWikimedia: '仅 Wikimedia Commons', providerPexels: 'Pexels（需要 API Key）', providerMock: '本地原创信息图', providerManual: '仅人工候选 URL', settingPrivacyNote: '语音识别与渲染在本机完成；外部素材模式可能访问所选素材服务。', uploadButton: '上传并开始生成', invalidFile: '请选择有效的 MP4 文件。',
       processingEyebrow: '任务进行中', processingTitle: '正在本地生成视频', taskProgress: '任务进度', processCreated: '任务已创建', processTranscribe: '转写与语义规划', processRender: '动画渲染与合成', processComplete: '质量检查完成', cancelTask: '取消任务', agentExecutionEyebrow: '真实执行状态', agentExecutionTitle: 'Agent 节点轨迹', agentExecutionHelp: '状态直接来自持久工作流的 SSE 节点事件，不使用估算百分比。', agentRetries: '重试 {count} 次', nodeStatusNotStarted: '未开始', nodeStatusStarted: '执行中', nodeStatusResumed: '已恢复', nodeStatusCompleted: '已完成', nodeStatusFailed: '失败', node_upload_probe: '上传与探测', node_audio_asr: '音频与转写', node_correction: '转写校正', node_planning: '语义规划', node_validation: '计划校验', node_render: '动画渲染', node_quality: '质量检查', node_complete: '完成任务',
       resultEyebrow: '生成完成', resultTitle: '成片已准备好', resultDescription: '先检查播放效果，再进入下方高级审核区调整转写、动画或素材。', downloadResult: '下载成片', summaryTitle: '本地生成完成', summaryDescription: '成片已通过技术质量检查，可下载或继续审核。', durationLabel: '时长', resolutionLabel: '分辨率', taskLabel: '任务编号', secondsUnit: '秒',
       advancedEyebrow: '高级审核', advancedTitle: '检查并微调生成内容', advancedDescription: '这些内容不会占据初始创作界面，仅在成片完成后按需展开。', reviewTabs: '审核内容', transcriptTab: '转写文本', planTab: '动画计划', mediaTab: '素材审核', evidenceTab: '知识证据', agentTraceTab: 'Agent 轨迹', activityTab: '任务记录', transcriptTitle: '逐句校对字幕', transcriptHelp: '修改字幕后会重新提炼标题。若同时手动修改分镜，将保留你编辑的计划。', planTitle: '调整动画文字', planHelp: '对照原话编辑上屏文字。涉及时间轴和资料引用的标签需与原文一致。', evidenceTitle: '知识证据与引用', evidenceHelp: '显示 Agent 采用的本地知识片段、来源和实时索引状态；失效引用不能进入审批或重渲染。', evidenceValid: '全部引用有效（{count}）', evidenceInvalid: '存在失效引用（{count}）', evidenceEmpty: '本计划没有采用知识证据，事实视觉会安全降级。', evidenceSource: '来源：{source}', evidenceCitedBy: '引用动画：{animations}', evidenceStatus: '索引状态：{status}', agentTraceTitle: 'Agent 审计摘要', agentTraceHelp: '仅展示节点、工具、重试、耗时和结构化错误，不展示内部思维链或内容正文。', traceStatus: '状态：{status}', tracePlanner: '规划器：{planner}', traceRetries: '重试：{count}', traceEntry: '{node} · {type} · {status}', traceDuration: '耗时 {duration} ms', traceViolations: '问题：{codes}', noAgentTrace: 'Agent Trace 尚未生成。',
@@ -54,6 +65,11 @@
       event_created_label: '创建任务', event_processing_label: '内容处理', event_rendering_label: '动画渲染', event_review_rendering_label: '审核重渲染', event_cancel_requested_label: '请求取消', event_agent_node_label: 'Agent 节点', event_awaiting_approval_label: '等待审批', event_approved_label: '计划已批准', event_edited_label: '计划已编辑', event_resumed_label: 'Agent 已恢复', event_rejected_label: '计划已拒绝', event_completed_label: '处理完成', event_failed_label: '任务失败', event_cancelled_label: '任务取消', eventGeneric: '任务状态更新',
     },
     en: {
+      profileAI: 'Local AI script review', aiHelp: 'A local model checks the script and suggests captions and highlights. Rules take over for outages or long scripts. Choose local graphics to stay offline.',
+      ai_applied: 'Local AI review · {edits} caption edits · {titles} titles selected',
+      ai_too_long: 'Over 4,000 characters or 120 segments. Rules processed the whole script.', ai_unavailable: 'Local AI is offline or timed out. Rules were used.',
+      ai_invalid: 'Invalid model reply. Rules were used.', ai_no_suggestions: 'No accepted AI suggestions. Rule results retained.',
+      aiRemoved: 'Removed', aiChanges: 'Review local AI corrections',
       verifiedScene: 'Based on spoken words. Check these labels against the captions.',
       advancedData: 'Developer options',
       captionNote: 'Corrections keep the timing. Edit titles separately.',
@@ -77,7 +93,13 @@
       captionList: 'All captions',
       reuseSource: 'Reuse source with new files', reuseHint: 'Using the original clip. A new task will use only these files and settings. The old result is preserved.', needPersonal: 'Add at least one file.',
       personalTitle: 'My footage (optional)', addPersonal: '+ Add files', removePersonal: 'Remove',
-      personalHelp: 'Up to 8 JPG, PNG or MP4 files. 20 MB each, 50 MB total. Enter exact spoken terms separated by commas, or leave blank to use the filename. Each insert lasts up to 3 seconds, muted.',
+      personalHelp: 'Up to 8 JPG, PNG or MP4 files. 20 MB each, 50 MB total. Enter exact spoken terms separated by commas. Leave blank to try the filename first. Each insert lasts up to 3 seconds, muted.',
+      visionToggle: 'Identify visuals locally if the filename does not match', visionHint: 'Uncertain matches are skipped. Manual keywords always override automatic matching.',
+      visionSummary: 'My footage · {used} of {total} matched', visionPlanned: 'Planned',
+      vision_manual: 'Manual keywords', vision_filename: 'Filename', vision_visual: 'Detected “{label}”',
+      visionCue: 'Spoken cue “{term}”', vision_no_match: 'No matching words in the narration', vision_no_slot: 'No suitable time slot',
+      vision_unavailable: 'Local vision unavailable. Try manual keywords.', vision_unreadable: 'Could not read the footage',
+      vision_uncertain: 'Skipped because the visual match was uncertain', vision_pending: 'Not analyzed yet', vision_disabled: 'Disabled in review',
       personalPlaceholder: 'Spoken terms, e.g. travel, beach', personalLimit: 'Check file types, count and total size.', personalUnused: 'Unused', personalUsed: 'Used',
       documentTitle: 'Frame Studio · Local AI Creation Platform', skipToContent: 'Skip to main content', primaryNavigation: 'Primary navigation', closeNavigation: 'Close navigation', openNavigation: 'Open navigation',
       brandName: 'Frame Studio', brandTagline: 'LOCAL AI STUDIO', localRunning: 'Running locally', localData: 'Data stays on this device', platformLabel: 'AI video and content creation platform', languageLabel: 'Language',
@@ -89,7 +111,7 @@
       continueEyebrow: 'Quick continue', continueTitle: 'Recent task', viewAll: 'View all', noRecentTask: 'No local tasks yet. Create your first semantic video to continue it here.', continueTask: 'Continue task', recentSemanticTask: 'Semantic video task',
       privacyEyebrow: 'Local first', privacyTitle: 'Your creative material stays on your computer', privacyDescription: 'Task files, transcripts, and results live in local storage. Requests leave the device only when you choose an external media provider.',
       semanticTitle: 'Semantic video animation', semanticDescription: 'Understand spoken content and generate dynamic captions, semantic visuals, and knowledge-style packaging.', newCreation: 'New creation', workflowSteps: 'Creation steps', stepUpload: 'Upload source', stepUploadHint: 'Choose video and settings', stepProcess: 'Local processing', stepProcessHint: 'Transcribe, plan, and render', stepReview: 'Preview and review', stepReviewHint: 'Inspect output and advanced data',
-      readyTitle: 'Ready to begin', ready: 'Choose an MP4 video to begin processing.', sourceEyebrow: 'Step one', uploadTitle: 'Add talking-head footage', uploadDescription: 'Supports MP4 files up to 100 MB. The source stays in the local task directory.', dropTitle: 'Drop a video here, or click to choose', noFileChosen: 'No file selected', dropHint: 'MP4 · Up to 100 MB', generationSettings: 'Generation settings', settingsHint: 'Recommended defaults suit full local processing', workflowMode: 'Workflow mode', workflowStandard: 'Standard workflow (Stable)', workflowAgent: 'Agent workflow', directorInstruction: 'Director instruction (Optional)', directorInstructionPlaceholder: 'e.g. Make the first three seconds stronger and reduce full-screen media', approvalPolicy: 'Approval policy', approvalNever: 'Never require approval', approvalOnRisk: 'Require approval on risk', approvalAlways: 'Always require approval', agentSettingsHelp: 'Agent runs on real workflow nodes. Director instructions stay Agent-only, and approval pauses before rendering.', processingMode: 'Processing mode', profileReal: 'Real transcription + semantic planning (Recommended)', profileMock: 'Mock test transcript', profileConfigured: 'Use server environment settings', externalMedia: 'Media source', providerKnowledge: 'Knowledge media mix (Recommended)', providerWikimedia: 'Wikimedia Commons only', providerPexels: 'Pexels (API key required)', providerMock: 'Local original infographic', providerManual: 'Manual candidate URLs only', settingPrivacyNote: 'Speech recognition and rendering run locally; external media modes may contact the selected provider.', uploadButton: 'Upload and generate', invalidFile: 'Choose a valid MP4 file.',
+      readyTitle: 'Ready to begin', ready: 'Choose an MP4 video to begin processing.', sourceEyebrow: 'Step one', uploadTitle: 'Add talking-head footage', uploadDescription: 'Supports MP4 files up to 100 MB. The source stays in the local task directory.', dropTitle: 'Drop a video here, or click to choose', noFileChosen: 'No file selected', dropHint: 'MP4 · Up to 100 MB', generationSettings: 'Generation settings', settingsHint: 'Recommended defaults suit full local processing', workflowMode: 'Workflow mode', workflowStandard: 'Standard workflow (Stable)', workflowAgent: 'Agent workflow', directorInstruction: 'Director instruction (Optional)', directorInstructionPlaceholder: 'e.g. Make the first three seconds stronger and reduce full-screen media', approvalPolicy: 'Approval policy', approvalNever: 'Never require approval', approvalOnRisk: 'Require approval on risk', approvalAlways: 'Always require approval', agentSettingsHelp: 'Agent runs on real workflow nodes. Director instructions stay Agent-only, and approval pauses before rendering.', processingMode: 'Processing mode', profileReal: 'Real transcription + rule-based planning', profileMock: 'Mock test transcript', profileConfigured: 'Use server environment settings', externalMedia: 'Media source', providerKnowledge: 'Knowledge media mix', providerWikimedia: 'Wikimedia Commons only', providerPexels: 'Pexels (API key required)', providerMock: 'Local original infographic', providerManual: 'Manual candidate URLs only', settingPrivacyNote: 'Speech recognition and rendering run locally; external media modes may contact the selected provider.', uploadButton: 'Upload and generate', invalidFile: 'Choose a valid MP4 file.',
       processingEyebrow: 'Task in progress', processingTitle: 'Generating video locally', taskProgress: 'Task progress', processCreated: 'Task created', processTranscribe: 'Transcription and planning', processRender: 'Animation and compositing', processComplete: 'Quality check complete', cancelTask: 'Cancel task', agentExecutionEyebrow: 'Real execution state', agentExecutionTitle: 'Agent node trace', agentExecutionHelp: 'States come directly from persistent-workflow SSE node events; no estimated percentage is used.', agentRetries: '{count} retries', nodeStatusNotStarted: 'Not started', nodeStatusStarted: 'Running', nodeStatusResumed: 'Resumed', nodeStatusCompleted: 'Completed', nodeStatusFailed: 'Failed', node_upload_probe: 'Upload and probe', node_audio_asr: 'Audio and ASR', node_correction: 'Transcript correction', node_planning: 'Semantic planning', node_validation: 'Plan validation', node_render: 'Animation render', node_quality: 'Quality check', node_complete: 'Complete task',
       resultEyebrow: 'Generation complete', resultTitle: 'Your video is ready', resultDescription: 'Review playback first, then use the advanced area below to adjust the transcript, animation, or media.', downloadResult: 'Download video', summaryTitle: 'Generated locally', summaryDescription: 'The result passed technical quality checks and is ready to download or review.', durationLabel: 'Duration', resolutionLabel: 'Resolution', taskLabel: 'Task ID', secondsUnit: 'sec',
       advancedEyebrow: 'Advanced review', advancedTitle: 'Inspect and refine generated content', advancedDescription: 'Advanced data stays out of the initial workflow and appears only after the result is ready.', reviewTabs: 'Review content', transcriptTab: 'Transcript', planTab: 'Animation plan', mediaTab: 'Media review', evidenceTab: 'Evidence', agentTraceTab: 'Agent trace', activityTab: 'Task activity', transcriptTitle: 'Edit captions', transcriptHelp: 'Caption changes refresh titles unless you also edit the scene plan.', planTitle: 'Edit on-screen text', planHelp: 'Edit display text alongside the spoken words. Timelines and referenced labels must match their source.', evidenceTitle: 'Knowledge evidence and citations', evidenceHelp: 'Shows local knowledge excerpts, sources, and live index status used by the Agent. Invalid citations cannot pass approval or re-render.', evidenceValid: 'All citations are valid ({count})', evidenceInvalid: 'Invalid citations found ({count})', evidenceEmpty: 'This plan uses no knowledge evidence; factual visuals are safely downgraded.', evidenceSource: 'Source: {source}', evidenceCitedBy: 'Cited by: {animations}', evidenceStatus: 'Index status: {status}', agentTraceTitle: 'Agent audit summary', agentTraceHelp: 'Shows nodes, tools, retries, durations, and structured errors only—never private chain of thought or content bodies.', traceStatus: 'Status: {status}', tracePlanner: 'Planner: {planner}', traceRetries: 'Retries: {count}', traceEntry: '{node} · {type} · {status}', traceDuration: 'Duration {duration} ms', traceViolations: 'Issues: {codes}', noAgentTrace: 'Agent Trace is not available yet.',
@@ -536,6 +558,23 @@
     refs.editPlan.textContent = t(draft?.plan ? 'editPlan' : 'rebuildScenes');
   }
 
+  function drawAnalysis(container, transcript, plan) {
+    container.replaceChildren();
+    const report = transcript?.analysis;
+    container.hidden = !report;
+    if (!report) return;
+    const edits = (transcript.corrections || []).filter(c => c.kind === 'ai');
+    const titles = (plan?.animations || []).filter(a => a.selection_reason === 'script_summary').length;
+    container.append(sceneElement('strong', '', t('ai_' + report.status, {edits: edits.length, titles})));
+    if (edits.length) {
+      const details = document.createElement('details');
+      details.append(sceneElement('summary', '', t('aiChanges')));
+      edits.forEach(edit => details.append(sceneElement('p', '',
+        timeRange(edit) + ' · ' + edit.source + ' → ' + (edit.target || t('aiRemoved')))));
+      container.append(details);
+    }
+  }
+
   function renderApproval(approval, preserve = false) {
     state.approval = approval;
     refs.approvalReasons.replaceChildren();
@@ -549,6 +588,8 @@
       $('#approval-captions').parentElement.open = !approval.candidate_plan;
     }
     const draft = state.approvalDraft;
+    drawAnalysis($('#approval-analysis'), approval, draft.plan);
+    drawMaterials($('#approval-materials'), approval.materials, true);
     const scenes = () => drawScenes(refs.approvalPlan, draft.plan, draft.segments, refreshApprovalActions);
     drawCaptions($('#approval-captions'), draft.segments, () => {
       scenes();
@@ -602,7 +643,9 @@
       if (response.status === 422) throw new Error(t('reviewRetry'));
       if (!response.ok) throw new Error(await responseError(response));
       if (action === 'replan') {
-        state.approvalDraft.plan = (await response.json()).plan;
+        const preview = await response.json();
+        state.approvalDraft.plan = preview.plan;
+        state.approval.materials = preview.materials;
         renderApproval(state.approval, true);
         refs.approvalPlan.scrollIntoView({block: 'nearest'});
         setStatus('event_awaiting_approval', {}, {titleKey: 'awaitingApprovalTitle', tone: 'warning'});
@@ -640,6 +683,8 @@
     renderAgentExecution();
     renderAgentTrace();
     renderEvidence();
+    drawMaterials($('#personal-report'), state.materialReport);
+    if (state.currentTask?.status === 'completed') drawAnalysis($('#result-analysis'), state.currentTask.transcript, state.currentTask.plan);
     if (state.approvalDraft && !refs.approvalPanel.hidden) renderApproval(state.approval, true);
     if (refs.plan.value.trim()) {
       try { drawReviewEditors(); renderMediaReview(currentPlan(), state.candidates); } catch (_error) { /* The editor can temporarily contain invalid JSON. */ }
@@ -1089,6 +1134,7 @@
     refs.activeTaskId.textContent = id;
     rememberTask(id, {status: task.status, metadata: task.metadata, workflowMode: task.workflow_mode});
     if (task.status === 'completed') {
+      drawAnalysis($('#result-analysis'), task.transcript, task.plan);
       refs.transcript.value = pretty(task.transcript);
       refs.plan.value = pretty(task.plan);
       drawReviewEditors();
@@ -1303,9 +1349,10 @@
       const copy = document.createElement('div');
       const title = document.createElement('strong');
       const label = audit?.provider === 'user_upload' ? audit.author_or_provider : animation.parameters.title;
-      title.textContent = `${label} · ${animation.start_ms}–${animation.end_ms} ms`;
+      title.textContent = `${label} · ${timeRange(animation)}`;
       copy.append(title);
-      sourceSummary(copy, audit, animation.parameters.enabled ? t('pendingSelection') : t('disabled'));
+      if (audit?.provider === 'user_upload') copy.append(sceneElement('small', '', t('personalScene')));
+      else sourceSummary(copy, audit, animation.parameters.enabled ? t('pendingSelection') : t('disabled'));
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'button button-secondary button-small';
@@ -1365,19 +1412,40 @@
     });
   }
 
+  function drawMaterials(report, items = [], draft = false) {
+    report.replaceChildren();
+    report.hidden = !items.length;
+    if (!items.length) return;
+    const used = items.filter(item => item.used).length;
+    report.append(sceneElement('strong', '', t('visionSummary', {used, total: items.length})));
+    items.forEach(item => {
+      const line = sceneElement('div', 'material-result', '');
+      const status = item.used ? (draft ? 'visionPlanned' : 'personalUsed') : 'personalUnused';
+      line.append(sceneElement('b', item.used ? 'matched' : '', t(status)),
+        sceneElement('span', '', item.name));
+      const details = [];
+      if (['manual', 'filename', 'visual'].includes(item.source)) {
+        details.push(t('vision_' + item.source, {label: item.label}));
+      }
+      if (item.used && item.trigger_text) {
+        details.push(t('visionCue', {term: item.trigger_text}), timeRange(item));
+      } else if (item.reason) {
+        details.push(t('vision_' + item.reason));
+      }
+      line.append(sceneElement('span', 'material-detail', details.join(' · ')));
+      report.append(line);
+    });
+  }
+
   async function loadMediaReview(id) {
+    state.materialReport = [];
+    drawMaterials($('#personal-report'));
     const response = await fetch(`/api/videos/${encodeURIComponent(id)}/media`);
     if (!response.ok) return;
     const payload = await response.json();
     if (state.taskId !== id) return;
-    const report = $('#personal-report');
-    report.replaceChildren();
-    report.hidden = !payload.materials?.length;
-    (payload.materials || []).forEach(item => {
-      const line = document.createElement('div');
-      line.textContent = t(item.used ? 'personalUsed' : 'personalUnused') + ' · ' + item.name;
-      report.append(line);
-    });
+    state.materialReport = payload.materials || [];
+    drawMaterials($('#personal-report'), state.materialReport);
     renderMediaReview(currentPlan(), payload.candidates || []);
   }
 
@@ -1409,6 +1477,7 @@
     refs.input.value = '';
     reuseId = null;
     materials.length = 0;
+    state.materialReport = [];
     $('#personal-error').textContent = '';
     $('#personal-report').hidden = true;
     refs.transcript.value = '';
@@ -1448,6 +1517,7 @@
     const data = new FormData();
     if (reuseId) data.append('source_task_id', reuseId);
     else data.append('file', file);
+    if (materials.length) data.append('material_vision', String($('#material-vision').checked));
     materials.forEach(({file: asset, hint}) => {
       data.append('materials', asset);
       data.append('material_keywords', hint.trim());
@@ -1642,6 +1712,11 @@
   });
 
   refs.input.addEventListener('change', updateFileName);
+  function updateAIHelp() {
+    $('#ai-help').hidden = refs.processingProfile.value !== 'ai';
+  }
+  refs.processingProfile.addEventListener('change', updateAIHelp);
+  updateAIHelp();
   refs.workflowMode.addEventListener('change', () => updateWorkflowModeUI(refs.workflowMode.value));
   refs.directorInstruction.addEventListener('input', updateDirectorCount);
   $('#replan-scenes').addEventListener('click', () => submitApproval('replan'));

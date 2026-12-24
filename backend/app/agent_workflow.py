@@ -57,6 +57,7 @@ from .rag_tools import (
     build_evidence_queries,
 )
 from .workflow_services import (
+    apply_fulltext,
     build_animation_plan,
     correct_asr_transcript,
     extract_audio,
@@ -671,7 +672,9 @@ def _run_node(node: str, context: _RunContext, state: dict) -> dict:
         corrected = context.metrics.record_stage(
             context.attempt,
             "asr_correction",
-            lambda: context.services.correct_asr_transcript(transcript()),
+            lambda: apply_fulltext(
+                context.services.correct_asr_transcript(transcript()), context.processing_profile
+            ),
         )
         return {**state, "transcript": Transcript.model_validate(corrected).model_dump()}
     if node == "planning":

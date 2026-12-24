@@ -62,17 +62,33 @@ class TranscriptCorrection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source: str = Field(min_length=1)
-    target: str = Field(min_length=1)
+    target: str
     segment_index: int = Field(ge=0)
     start_ms: int = Field(ge=0)
     end_ms: int = Field(gt=0)
-    kind: Literal["dictionary", "manual"] = "dictionary"
+    kind: Literal["dictionary", "manual", "ai"] = "dictionary"
 
     @model_validator(mode="after")
     def validate_time_range(self) -> "TranscriptCorrection":
+        if self.kind != "ai" and not self.target:
+            raise ValueError("Only AI filler removal can have an empty target")
         if self.end_ms <= self.start_ms:
             raise ValueError("end_ms must be greater than start_ms")
         return self
+
+
+class ScriptHighlight(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: int = Field(ge=0)
+    anchor: str = Field(min_length=2, max_length=20)
+    title: str = Field(min_length=4, max_length=8)
+
+
+class ScriptAnalysis(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["applied", "unavailable", "too_long", "invalid", "no_suggestions"]
+    highlights: list[ScriptHighlight] = Field(default_factory=list)
+    rejected: int = 0
 
 
 class Transcript(BaseModel):
@@ -84,6 +100,7 @@ class Transcript(BaseModel):
     segments: list[TranscriptSegment] = Field(min_length=1)
     raw_asr: RawAsrTranscript | None = None
     corrections: list[TranscriptCorrection] = Field(default_factory=list)
+    analysis: ScriptAnalysis | None = None
 
 
 class KeywordPopParameters(BaseModel):

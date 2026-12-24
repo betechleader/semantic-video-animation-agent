@@ -5,10 +5,12 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from tempfile import NamedTemporaryFile
 
 from fastapi import HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
+from .material_vision import recognize
 from .motion_selection import match_text
 from .planning_rules import PlanningRuleError, validate_animation_plan
 from .schemas import Animation, AnimationPlan, MediaAssetAudit, Transcript
@@ -55,7 +57,7 @@ def _normalize(source: Path, dest: Path, suffix: str) -> int:
     return duration
 
 
-async def save_materials(task_dir: Path, files: list[UploadFile], hints: list[str]) -> None:
+async def save_materials(task_dir: Path, files: list[UploadFile], hints: list[str], *, vision: bool = True) -> None:
     if len(files) > MAX_COUNT or hints and len(hints) != len(files):
         raise HTTPException(422, "最多添加 8 个素材，关键词须与文件一一对应")
     if not files:
@@ -88,6 +90,7 @@ async def save_materials(task_dir: Path, files: list[UploadFile], hints: list[st
         source.unlink()
         records[key] = {
             "name": name[:160], "keywords": hint or Path(name).stem[:100],
+            "manual": bool(hint), "vision": vision,
             "duration_ms": duration, "mime_type": "video/mp4" if video else "image/jpeg",
             "sha256": hashlib.sha256(dest.read_bytes()).hexdigest(),
             "acquired_at": datetime.now(timezone.utc).isoformat(),
@@ -100,16 +103,23 @@ def read_materials(task_dir: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
+def _checked_upload(task_dir: Path, key: str, record: dict) -> Path:
+    if not record or not re.fullmatch(r"media_upload_[0-9]{2}", key):
+        raise ValueError("Unknown task-local upload")
+    suffix = ".mp4" if record["mime_type"] == "video/mp4" else ".jpg"
+    path = task_dir / "uploads" / (key + suffix)
+    if (task_dir.resolve() not in path.resolve().parents or not path.is_file()
+            or hashlib.sha256(path.read_bytes()).hexdigest() != record["sha256"]):
+        raise ValueError("Upload missing or changed")
+    return path
+
+
 def upload_audit(task_dir: Path, animation: Animation) -> MediaAssetAudit:
     key = animation.parameters.asset_id
     record = read_materials(task_dir).get(key)
-    if not record or not re.fullmatch(r"media_upload_[0-9]{2}", key):
-        raise ValueError("Unknown task-local upload")
+    path = _checked_upload(task_dir, key, record)
     video = record["mime_type"] == "video/mp4"
-    relative = "uploads/" + key + (".mp4" if video else ".jpg")
-    path = (task_dir / relative).resolve()
-    if task_dir.resolve() not in path.parents or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != record["sha256"]:
-        raise ValueError("Upload missing or changed")
+    relative = path.relative_to(task_dir).as_posix()
     return MediaAssetAudit(
         asset_id=key, provider="user_upload", search_query=record["keywords"],
         author_or_provider=record["name"], license="User-provided material",
@@ -132,21 +142,94 @@ def _matches(transcript: Transcript, keywords: str):
                 yield (-len(term), starts[offset], segment.end_ms, original[offset:offset + len(term)])
 
 
-def place_materials(task_dir: Path, transcript: Transcript, plan: AnimationPlan) -> AnimationPlan:
-    """Choose one explicit phrase per file, preferring longer matches and earlier speech."""
+def _visual_tags(task_dir: Path, key: str, record: dict, analyze: bool) -> tuple[str, str]:
+    """Cache only frame analysis. Recompute matches after every subtitle edit."""
+    if not re.fullmatch(r"media_upload_[0-9]{2}", key):
+        return "unreadable", ""
+    cache = task_dir / f"{key}.vision.json"
+    cached = None
+    try:
+        data = json.loads(cache.read_text(encoding="utf-8"))
+        if (data["sha256"] == record["sha256"] and data["version"] == 1
+                and data["status"] in {"visual", "uncertain", "unavailable", "unreadable"}
+                and isinstance(data["aliases"], str)):
+            cached = data["status"], data["aliases"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    if not analyze:
+        return cached or ("pending", "")
+    try:
+        path = _checked_upload(task_dir, key, record)
+    except (OSError, ValueError):
+        status, aliases = "unreadable", ""
+    else:
+        if cached and cached[0] in {"visual", "uncertain"}:
+            return cached
+        status, aliases = recognize(path)
+    data = {"version": 1, "sha256": record["sha256"], "status": status, "aliases": aliases}
+    with NamedTemporaryFile("w", dir=task_dir, encoding="utf-8", delete=False) as stream:
+        json.dump(data, stream, ensure_ascii=False)
+    Path(stream.name).replace(cache)
+    return status, aliases
+
+
+def _candidates(task_dir: Path, transcript: Transcript | None, key: str, record: dict, *, analyze=False):
+    explicit = record.get("manual", True)  # Legacy manifests only supported literal matching.
+    hits = list(_matches(transcript, record["keywords"])) if transcript else []
+    if explicit:
+        return "manual", "", hits
+    if hits or not record.get("vision"):
+        return "filename", "", hits
+    status, aliases = _visual_tags(task_dir, key, record, analyze)
+    return status, aliases.split(" ")[0], list(_matches(transcript, aliases)) if transcript and aliases else []
+
+
+def material_report(task_dir: Path, plan: dict | None, stored: dict | None) -> list[dict]:
+    """Describe this exact draft/render, never run a model during a GET."""
     records = read_materials(task_dir)
-    matches = sorted(
-        (*match, key) for key, record in records.items()
-        for match in _matches(transcript, record["keywords"])
-    )
+    if not records:
+        return []
+    transcript = Transcript.model_validate(stored) if stored else None
+    scenes = {a["parameters"]["asset_id"]: a for a in (plan or {}).get("animations", [])
+              if a["type"] == "media_visual"}
+    report = []
+    for key, record in records.items():
+        source, label, hits = _candidates(task_dir, transcript, key, record)
+        scene = scenes.get(key)
+        enabled = bool(scene and scene["parameters"].get("enabled", True))
+        item = {"asset_id": key, "name": record["name"], "used": enabled,
+                "source": source, "label": label}
+        if scene and not enabled:
+            item["reason"] = "disabled"
+        elif scene:
+            item.update({field: scene[field] for field in ("trigger_text", "start_ms", "end_ms")})
+        elif source in {"manual", "filename", "visual"}:
+            item["reason"] = "no_slot" if hits else "no_match"
+        else:
+            item["reason"] = source
+        report.append(item)
+    return report
+
+
+def place_materials(task_dir: Path, transcript: Transcript, plan: AnimationPlan) -> AnimationPlan:
+    """Reserve slots for explicit cues before filename and then inferred cues."""
+    records = read_materials(task_dir)
+    matches = []
+    priority = {"manual": 0, "filename": 1, "visual": 2}
+    for key, record in records.items():
+        source, _, hits = _candidates(task_dir, transcript, key, record, analyze=True)
+        matches.extend((priority[source], *match, key) for match in hits)
+    matches.sort()
     used = set()
-    for _, start, segment_end, term, key in matches:
+    for rank, _, start, segment_end, term, key in matches:
         if key in used:
             continue
         record = records[key]
         end = min(segment_end, start + 3000, start + record["duration_ms"])
-        next_starts = [other for _, other, _, _, owner in matches
-                       if owner != key and owner not in used and start + 500 <= other < end]
+        next_starts = [other for other_rank, _, other, _, _, owner in matches
+                       if other_rank <= rank and owner != key and owner not in used and start + 500 <= other < end]
+        next_starts.extend(a.start_ms for a in plan.animations if a.id.startswith("animation_upload_")
+                           and start + 500 <= a.start_ms < end)
         if next_starts:
             end = min(next_starts)
         if end - start < 500:

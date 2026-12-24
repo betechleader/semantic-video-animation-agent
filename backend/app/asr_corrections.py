@@ -153,6 +153,8 @@ def normalize_review_transcript(submitted: Transcript, stored: Transcript) -> tu
         "full_text": "".join(segment.text for segment in segments),
         "segments": segments,
         "raw_asr": stored.raw_asr,
+        # Client-supplied analysis is never authoritative. Revalidate anchors on edited text.
+        "analysis": stored.analysis,
         "corrections": corrections,
     })
     if normalized.full_text != stored.full_text:
