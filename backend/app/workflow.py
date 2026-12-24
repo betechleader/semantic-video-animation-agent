@@ -8,6 +8,8 @@ from .metrics import TaskMetrics, initialize_initial_metrics
 from .models import TaskStatus
 from .processing import ProcessingCancelled, ProcessingError, render_and_composite
 from .providers import FasterWhisperProvider, LocalLlmAnimationPlanningProvider, MockAnimationPlanningProvider, MockSpeechRecognitionProvider, TranscriptAnimationPlanningProvider
+from .text_pages import schedule_text_pages
+from .motion_selection import initial_style
 from .personal_media import place_materials
 from .planning_rules import PlanningRuleError, validate_animation_plan
 from .schemas import AnimationPlan, Transcript, VideoMetadata
@@ -49,12 +51,16 @@ def process_task(
 
         def build_plan() -> AnimationPlan:
             planned = build_animation_plan(transcript, processing_profile, media_provider)
-            return place_materials(task_dir, transcript, validate_plan(planned, transcript))
+            validated = validate_plan(planned, transcript)
+            validated.motion_style = initial_style(task_dir)
+            with_footage = place_materials(task_dir, transcript, validated)
+            return schedule_text_pages(task_dir, transcript, with_footage)
 
         # Providers validate their normal outputs, and the workflow validates again
         # at the trust boundary before an untrusted plan can reach the renderer.
         plan = metrics.record_stage(attempt, "planning", build_plan)
-        if not transition_task(task_id, TaskStatus.RENDERING, "Rendering animation and compositing video"):
+        if not transition_task(task_id, TaskStatus.RENDERING, "Rendering animation and compositing video",
+                               transcript=transcript.model_dump(), plan=plan.model_dump()):
             return
         transcript, plan, output_quality = render_and_composite(
             task_dir, metadata, transcript, plan, task_id=task_id, stage_runner=lambda stage, action: metrics.record_stage(attempt, stage, action),
@@ -64,7 +70,7 @@ def process_task(
     except ProcessingCancelled:
         transition_task(task_id, TaskStatus.CANCELLED, "External rendering process cancelled")
         logger.info("task_cancelled", extra={"task_id": task_id, "trace_id": trace_id, "event_type": "cancelled"})
-    except (ProcessingError, AudioExtractionError, PlanningRuleError, RuntimeError) as exc:
+    except (ProcessingError, AudioExtractionError, PlanningRuleError, RuntimeError, OSError) as exc:
         transition_task(task_id, TaskStatus.FAILED, "Rendering failed", error=str(exc))
         logger.error("task_failed", extra={"task_id": task_id, "trace_id": trace_id, "event_type": "failed"})
     finally:
@@ -103,7 +109,7 @@ def rerender_review(task_id: str, task_dir: Path, metadata: VideoMetadata, trans
         transition_task(task_id, TaskStatus.CANCELLED, "Review rendering cancelled")
         if patch_id:
             finish_plan_patch(task_id, patch_id, False)
-    except (ProcessingError, RuntimeError) as exc:
+    except (ProcessingError, RuntimeError, OSError) as exc:
         transition_task(task_id, TaskStatus.FAILED, "Review rendering failed", error=str(exc))
         if patch_id:
             finish_plan_patch(task_id, patch_id, False)

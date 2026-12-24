@@ -74,12 +74,12 @@ def test_upload_defaults_to_standard_and_preserves_start_task_signature(workflow
     assert call[1].name == body["task_id"]
     assert call[2].model_dump() == body["metadata"]
     assert call[3] == body["trace_id"]
-    assert call[4:] == ("configured", "mock")
+    assert call[4:] == ("configured", "smart")
     task = database.get_task(body["task_id"])
     assert task is not None
     assert task["workflow_mode"] == "standard"
     assert task["processing_profile"] == "configured"
-    assert task["media_provider"] == "mock"
+    assert task["media_provider"] == "smart"
     assert task["approval_policy"] is None
 
 

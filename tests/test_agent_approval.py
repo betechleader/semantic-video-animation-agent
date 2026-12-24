@@ -251,7 +251,9 @@ def test_caption_edits_survive_resume_and_preview_does_not_approve(isolated_data
         for bad in [{"-1": "错误"}, {"0": "  "}, {"99": "错误"}]:
             assert client.post(url + "/edit", json={"plan": plan, "subtitle_edits": bad}).status_code == 422
         edits = {"0": "我们对该问题进行分析"}
-        preview = client.post(url + "/replan", json={"subtitle_edits": edits})
+        preview = client.post(url + "/replan", json={"subtitle_edits": edits, "motion_style": "sketch"})
+        assert preview.json()["plan"]["motion_style"] == "sketch"
+        assert client.post(url + "/replan", json={"motion_style": "unknown"}).status_code == 422
         assert preview.status_code == 200, preview.text
         assert preview.json()["plan"]["animations"][0]["parameters"]["text"] == "分析问题"
         assert database.get_agent_approval(task_id)["status"] == "pending"

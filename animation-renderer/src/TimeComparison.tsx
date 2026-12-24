@@ -1,6 +1,7 @@
 import React from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
 import type {TimelineParameters} from './types';
+import {useTheme} from './MotionTheme';
 import {timelineMotion} from './timelineMotion';
 
 type Props = TimelineParameters & {start_ms: number; end_ms: number; width: number; height: number};
@@ -10,8 +11,9 @@ const right = 434;
 const axis = 131;
 
 export const TimeComparison: React.FC<Props> = ({
-  headline, start_ms, end_ms, item_start_ms, items, accent_color: gold, width, height,
+  headline, start_ms, end_ms, item_start_ms, items, width, height,
 }) => {
+  const {bright: gold, font, sketch} = useTheme();
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const state = timelineMotion(frame, fps, start_ms, end_ms, item_start_ms);
@@ -28,7 +30,7 @@ export const TimeComparison: React.FC<Props> = ({
       <svg viewBox="0 0 540 212" width="100%" height="100%" role="img" aria-label={headline}>
         <title>{headline}</title>
         <g transform={`translate(0 ${axis})`}>
-          <path d={`M${left} 0 H${tip}`} stroke={gold} strokeWidth="3" strokeLinecap="round" />
+          <path d={sketch ? `M${left} 0 Q${(left+tip)/2} -6 ${tip} 0` : `M${left} 0 H${tip}`} stroke={gold} strokeWidth="3" strokeLinecap="round" />
           {ticks.map((progress, i) => {
             const x = left + (i + 1) * (right - left) / 12;
             const major = (i + 1) % 3 === 0;
@@ -59,7 +61,7 @@ export const TimeComparison: React.FC<Props> = ({
         return <div key={i} style={{
           position: 'absolute', bottom: '51%', left: (i ? right : left) / 540 * 100 + '%',
           transform: 'translateX(-50%)', overflow: 'hidden', whiteSpace: 'nowrap',
-          fontFamily: 'KnowledgeChinese, Microsoft YaHei, PingFang SC, sans-serif',
+          fontFamily: font,
           fontSize: size * chartWidth / 540, fontWeight: i ? 750 : 550, lineHeight: 1.35,
           color: i ? gold : '#fff', textShadow: '0 .04em .14em rgba(4,13,28,.75)',
         }}>

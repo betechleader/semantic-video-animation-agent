@@ -29,7 +29,7 @@ def test_full_video_processing_pipeline(tmp_path: Path, monkeypatch) -> None:
         response = client.post(
             "/api/videos",
             files={"file": ("speech.mp4", source.read_bytes(), "video/mp4")},
-            data={"workflow_mode": "standard"},
+            data={"workflow_mode": "standard", "motion_style": "sketch"},
         )
         assert response.status_code == 202, response.text
         task_id = response.json()["task_id"]
@@ -69,8 +69,9 @@ def test_full_video_processing_pipeline(tmp_path: Path, monkeypatch) -> None:
         remotion_props = json.loads((storage / task_id / "remotion_props.json").read_text(encoding="utf-8"))
         assert remotion_props["mediaAssets"][0]["data_uri"].startswith("data:image/svg+xml;base64,")
         assert remotion_props["subtitleCues"][0]["words"]
-        overlay_probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=pix_fmt", "-of", "json", str(storage / task_id / "animation.mov")], check=True, capture_output=True, text=True)
-        assert "a" in json.loads(overlay_probe.stdout)["streams"][0]["pix_fmt"]
+        assert task["plan"]["motion_style"] == remotion_props["motionStyle"] == "sketch"
+        assert not (storage / task_id / "animation.mov").exists()
+        assert not list((storage / task_id).glob("render-*"))
         download = client.get(f"/api/videos/{task_id}/download")
         assert download.status_code == 200
         assert download.headers["content-type"].startswith("video/mp4")
@@ -78,6 +79,8 @@ def test_full_video_processing_pipeline(tmp_path: Path, monkeypatch) -> None:
         # A real review render must accept a disabled media visual even while
         # the submitted JSON still contains its stale audit and placement.
         reviewed_plan = task["plan"]
+        reviewed_plan["motion_style"] = "minimal"
+        reviewed_plan["animations"][0]["text_page"] = True
         reviewed_plan["animations"][1]["parameters"]["enabled"] = False
         review = client.post(f"/api/videos/{task_id}/review", json={"transcript": task["transcript"], "plan": reviewed_plan})
         assert review.status_code == 202, review.text
@@ -89,6 +92,9 @@ def test_full_video_processing_pipeline(tmp_path: Path, monkeypatch) -> None:
             time.sleep(0.25)
         assert reviewed_task["status"] == "completed"
         assert reviewed_task["plan"]["media_assets"] == []
+        updated = json.loads((storage / task_id / "remotion_props.json").read_text(encoding="utf-8"))
+        assert reviewed_task["plan"]["motion_style"] == updated["motionStyle"] == "minimal"
+        assert updated["animations"][0]["text_page"] is True
         assert reviewed_task["plan"]["media_placements"] == []
         assert probe_video(result).has_video is True
         assert json.loads((storage / task_id / "quality.json").read_text(encoding="utf-8"))["width"] == 320
@@ -127,6 +133,7 @@ def test_agent_mock_video_processing_pipeline(tmp_path: Path, monkeypatch) -> No
             files={"file": ("agent-speech.mp4", source.read_bytes(), "video/mp4")},
             data={
                 "workflow_mode": "agent",
+                "motion_style": "sketch",
                 "processing_profile": "mock",
                 "media_provider": "mock",
             },
@@ -142,6 +149,8 @@ def test_agent_mock_video_processing_pipeline(tmp_path: Path, monkeypatch) -> No
 
         assert task["status"] == "completed", task.get("error")
         assert task["workflow_mode"] == "agent"
+        props = json.loads((storage / task_id / "remotion_props.json").read_text(encoding="utf-8"))
+        assert task["plan"]["motion_style"] == props["motionStyle"] == "sketch"
         assert task["processing_profile"] == "mock"
         assert task["media_provider"] == "mock"
         assert probe_video(storage / task_id / "result.mp4").has_video is True

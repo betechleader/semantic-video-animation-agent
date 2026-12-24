@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 
+from .text_pages import page_available
 from .schemas import Animation, AnimationPlan, InformationGraphicParameters, Transcript
 
 
@@ -105,6 +106,8 @@ def validate_animation_plan(plan: AnimationPlan, transcript: Transcript) -> Anim
             raise PlanningRuleError("media placements must exactly match media visual animations")
 
     for animation in plan.animations:
+        if animation.text_page and not page_available(animation, plan.animations):
+            raise PlanningRuleError("全屏文字页需要独立的文字分镜，时长至少 0.9 秒，请检查文字长度和时间冲突")
         duration_ms = animation.end_ms - animation.start_ms
         if duration_ms < MIN_ANIMATION_DURATION_MS or duration_ms > MAX_ANIMATION_DURATION_MS:
             raise PlanningRuleError(

@@ -14,6 +14,15 @@
       rebuildScenes: '根据字幕生成分镜',
       reviewRetry: '修改无法通过检查。请核对时间轴原词、引用和文字长度。',
       reviewInvalid: '请填写空白处，或缩短过长的文字。',
+      retryRender: '沿用字幕和分镜重新渲染', manageStorage: '管理存储空间', retryStarted: '已沿用原片、字幕和分镜，正在重新生成视频。',
+      retryHint: '可以沿用已保存的字幕和分镜重新渲染。', failureHelp: '处理未完成。请检查原片和本地服务后重试。',
+      cleanFiles: '清理临时文件', refreshStorage: '刷新', storageChecking: '正在检查磁盘空间…', storageCleaning: '正在清理临时文件…',
+      storageStats: '磁盘可用 {free} / {total}\n可清理 {size}，共 {count} 个文件',
+      storageDone: '已清理 {count} 个文件，释放 {size}。跳过 {skipped} 个文件。', storageError: '存储操作失败，{message}',
+      pageAuto: '自动插入全屏文字页', pageHelp: '在章节、对比或重点句暂时切走人物画面，保留原声和字幕。可在分镜中逐段调整。',
+      pageTitle: '全屏文字页', pageActive: '暂时隐藏原画面，保留原声和字幕', pageOff: '当前为原画面叠字',
+      pageLong: '请先将标题缩短到 16 字以内，或将引语缩短到 48 字以内。',
+      motionStyle: '全片动效风格', style_minimal: '极简', style_sketch: '手绘',
       personalScene: '使用上传的素材，保留原声和字幕。',
       copyItem: '第 {i} 项',
       quoteBody: '正文',
@@ -49,7 +58,7 @@
       continueEyebrow: '快速继续', continueTitle: '最近任务', viewAll: '查看全部', noRecentTask: '还没有本机任务。创建第一个语义视频后，可从这里快速继续。', continueTask: '继续任务', recentSemanticTask: '语义视频动画任务',
       privacyEyebrow: '本地优先', privacyTitle: '创作素材留在你的电脑上', privacyDescription: '任务文件、转写和成片保存在本机存储目录。只有在你选择外部素材源时，相关搜索才会访问对应服务。',
       semanticTitle: '语义视频动画', semanticDescription: '识别口播内容，生成动态字幕、语义画面和知识型视觉包装。', newCreation: '新建创作', workflowSteps: '创作步骤', stepUpload: '上传素材', stepUploadHint: '选择视频与处理方式', stepProcess: '本地处理', stepProcessHint: '转写、规划与渲染', stepReview: '预览审核', stepReviewHint: '检查成片与高级内容',
-      readyTitle: '准备开始', ready: '请选择一个 MP4 视频开始处理。', sourceEyebrow: '第一步', uploadTitle: '添加口播原片', uploadDescription: '支持最大 100 MB 的 MP4 文件。素材将保存在本地任务目录。', dropTitle: '拖放视频到这里，或点击选择', noFileChosen: '尚未选择文件', dropHint: 'MP4 · 最大 100 MB', generationSettings: '生成设置', settingsHint: '推荐配置适合正式本地处理', workflowMode: '工作流模式', workflowStandard: '标准工作流（稳定）', workflowAgent: 'Agent 工作流', directorInstruction: '导演指令（可选）', directorInstructionPlaceholder: '例如：前三秒更抓人，减少全屏素材', approvalPolicy: '审批策略', approvalNever: '无需审批', approvalOnRisk: '遇到风险时审批', approvalAlways: '始终审批', agentSettingsHelp: 'Agent 将按真实节点执行；导演指令只进入 Agent 状态，审批会在渲染前暂停。', processingMode: '处理模式', profileReal: '真实转写 + 规则规划', profileMock: 'Mock 测试文案', profileConfigured: '使用服务端环境变量', externalMedia: '素材来源', providerKnowledge: '知识素材组合', providerWikimedia: '仅 Wikimedia Commons', providerPexels: 'Pexels（需要 API Key）', providerMock: '本地原创信息图', providerManual: '仅人工候选 URL', settingPrivacyNote: '语音识别与渲染在本机完成；外部素材模式可能访问所选素材服务。', uploadButton: '上传并开始生成', invalidFile: '请选择有效的 MP4 文件。',
+      readyTitle: '准备开始', ready: '请选择一个 MP4 视频开始处理。', sourceEyebrow: '第一步', uploadTitle: '添加口播原片', uploadDescription: '支持最大 100 MB 的 MP4 文件。素材将保存在本地任务目录。', dropTitle: '拖放视频到这里，或点击选择', noFileChosen: '尚未选择文件', dropHint: 'MP4 · 最大 100 MB', generationSettings: '生成设置', settingsHint: '推荐配置适合正式本地处理', workflowMode: '工作流模式', workflowStandard: '标准工作流（稳定）', workflowAgent: 'Agent 工作流', directorInstruction: '导演指令（可选）', directorInstructionPlaceholder: '例如：前三秒更抓人，减少全屏素材', approvalPolicy: '审批策略', approvalNever: '无需审批', approvalOnRisk: '遇到风险时审批', approvalAlways: '始终审批', agentSettingsHelp: 'Agent 将按真实节点执行；导演指令只进入 Agent 状态，审批会在渲染前暂停。', processingMode: '处理模式', profileReal: '真实转写 + 规则规划', profileMock: 'Mock 测试文案', profileConfigured: '使用服务端环境变量', externalMedia: '素材来源', providerSmart: '智能匹配（仅本地）', providerKnowledge: '智能匹配（允许联网搜索）', providerWikimedia: '仅 Wikimedia Commons', providerPexels: 'Pexels（需要 API Key）', providerMock: '本地原创信息图', providerManual: '仅人工候选 URL', settingPrivacyNote: '智能匹配先用你上传的素材，再查本地图库。允许联网后，缺图时才搜索外部素材。仍未匹配时使用信息图。', uploadButton: '上传并开始生成', invalidFile: '请选择有效的 MP4 文件。',
       processingEyebrow: '任务进行中', processingTitle: '正在本地生成视频', taskProgress: '任务进度', processCreated: '任务已创建', processTranscribe: '转写与语义规划', processRender: '动画渲染与合成', processComplete: '质量检查完成', cancelTask: '取消任务', agentExecutionEyebrow: '真实执行状态', agentExecutionTitle: 'Agent 节点轨迹', agentExecutionHelp: '状态直接来自持久工作流的 SSE 节点事件，不使用估算百分比。', agentRetries: '重试 {count} 次', nodeStatusNotStarted: '未开始', nodeStatusStarted: '执行中', nodeStatusResumed: '已恢复', nodeStatusCompleted: '已完成', nodeStatusFailed: '失败', node_upload_probe: '上传与探测', node_audio_asr: '音频与转写', node_correction: '转写校正', node_planning: '语义规划', node_validation: '计划校验', node_render: '动画渲染', node_quality: '质量检查', node_complete: '完成任务',
       resultEyebrow: '生成完成', resultTitle: '成片已准备好', resultDescription: '先检查播放效果，再进入下方高级审核区调整转写、动画或素材。', downloadResult: '下载成片', summaryTitle: '本地生成完成', summaryDescription: '成片已通过技术质量检查，可下载或继续审核。', durationLabel: '时长', resolutionLabel: '分辨率', taskLabel: '任务编号', secondsUnit: '秒',
       advancedEyebrow: '高级审核', advancedTitle: '检查并微调生成内容', advancedDescription: '这些内容不会占据初始创作界面，仅在成片完成后按需展开。', reviewTabs: '审核内容', transcriptTab: '转写文本', planTab: '动画计划', mediaTab: '素材审核', evidenceTab: '知识证据', agentTraceTab: 'Agent 轨迹', activityTab: '任务记录', transcriptTitle: '逐句校对字幕', transcriptHelp: '修改字幕后会重新提炼标题。若同时手动修改分镜，将保留你编辑的计划。', planTitle: '调整动画文字', planHelp: '对照原话编辑上屏文字。涉及时间轴和资料引用的标签需与原文一致。', evidenceTitle: '知识证据与引用', evidenceHelp: '显示 Agent 采用的本地知识片段、来源和实时索引状态；失效引用不能进入审批或重渲染。', evidenceValid: '全部引用有效（{count}）', evidenceInvalid: '存在失效引用（{count}）', evidenceEmpty: '本计划没有采用知识证据，事实视觉会安全降级。', evidenceSource: '来源：{source}', evidenceCitedBy: '引用动画：{animations}', evidenceStatus: '索引状态：{status}', agentTraceTitle: 'Agent 审计摘要', agentTraceHelp: '仅展示节点、工具、重试、耗时和结构化错误，不展示内部思维链或内容正文。', traceStatus: '状态：{status}', tracePlanner: '规划器：{planner}', traceRetries: '重试：{count}', traceEntry: '{node} · {type} · {status}', traceDuration: '耗时 {duration} ms', traceViolations: '问题：{codes}', noAgentTrace: 'Agent Trace 尚未生成。',
@@ -57,7 +66,7 @@
       planPatchTab: '自然语言修改', planPatchTitle: '自然语言计划修改', planPatchHelp: '先预览强类型逐项修改；批准不会改变正式计划，只有应用后才会重新校验和渲染。', planTimelineLabel: '动画时间轴', planPatchInstruction: '修改指令', planPatchPlaceholder: '例如：前三秒更抓人，减少全屏素材', previewPlanPatch: '预览修改', approveSelectedPatch: '批准选中项', rejectPatch: '拒绝本次修改', applyPatch: '应用并重新渲染', undoPatch: '撤销最近修改', patchBefore: '修改前', patchAfter: '修改后', patchReason: '原因：{reason} · 置信度 {confidence}', patchEmpty: '输入一条导演修改指令以生成逐项预览。', patchPreviewed: '修改预览已生成，正式计划尚未改变。', patchApproved: '选中修改已批准，正式计划仍未改变。', patchRejected: '本次修改已拒绝。', patchRendering: '修改已应用，正在重新渲染。', patchUndone: '最近一次修改已撤销，正在恢复上一版本。',
       reviewTitle: '外部 B-roll 素材审核', reviewNote: '外部素材仅用于效果验证原型。商业发布前必须人工审核来源、权利、准确性和适用性。', searchQueryLabel: '搜索词', searchPlaceholder: '例如：supermarket product', mediaTypeLabel: '类型', imageKind: '图片', videoKind: '视频', searchButton: '搜索素材', manualUrlLabel: '人工候选 URL', manualUrlPlaceholder: 'https://...', addManualButton: '添加候选', activityTitle: '任务事件', activityHelp: '记录当前浏览器会话中收到的创建、处理、渲染和审核状态。', replanNote: '修改字幕会重新生成分镜。若同时修改了分镜，将保留手动编辑的计划。', saveReview: '保存修改并重新渲染',
       tasksEyebrow: '本机任务', tasksTitle: '最近任务', tasksDescription: '这里仅显示此浏览器在本机创建或恢复过的真实任务，不生成示例数据。', restoreTitle: '恢复已有任务', restoreDescription: '输入本机任务编号，可重新打开仍保存在 storage 目录中的任务。', taskIdPlaceholder: '任务编号', restoreButton: '恢复任务', restoringTask: '正在查找本机任务…', restoreFailed: '无法恢复该任务：{message}', noTasks: '没有可显示的最近任务。', openTask: '打开任务', unknownFile: '未记录文件名', unavailableTask: '任务已不在本机存储中',
-      settingsEyebrow: '平台设置', settingsTitle: '设置', settingsDescription: '当前仅提供与本地工作台真实能力相关的偏好。', interfaceLanguage: '界面语言', interfaceLanguageDescription: '语言偏好会保存在浏览器中，刷新后继续生效。', storageTitle: '本地数据', storageDescription: '上传素材、任务数据库、转写、计划与成片由 FastAPI 服务保存在本机 storage 目录。本页面不提供云同步或账户功能。', localStorageActive: '本地存储已启用',
+      settingsEyebrow: '平台设置', settingsTitle: '设置', settingsDescription: '当前仅提供与本地工作台真实能力相关的偏好。', interfaceLanguage: '界面语言', interfaceLanguageDescription: '语言偏好会保存在浏览器中，刷新后继续生效。', storageTitle: '本地数据', storageDescription: '成片通过检查后自动清除动画图层。手动清理仅删除已结束任务的临时图层，以及成功任务提取的音频和渲染参数。保留原片、素材、字幕、分镜和成片。', localStorageActive: '本地存储已启用',
       statusPending: '等待处理', statusProcessing: '正在处理', statusRendering: '正在渲染', statusAwaitingApproval: '等待审批', statusRejected: '已拒绝', statusCompleted: '已完成', statusFailed: '失败', statusCancelled: '已取消', statusUnavailable: '不可用',
       uploadingTitle: '正在上传', uploading: '正在把视频保存到本机任务目录…', uploadFailedTitle: '上传失败', uploadFailed: '上传失败：{message}', taskCreatedTitle: '任务已创建', event_created: '任务已创建，正在等待本地处理。', processingStatusTitle: '正在分析内容', event_processing: '正在提取音频、转写语音并进行语义规划…', renderingStatusTitle: '正在合成成片', event_rendering: '正在生成动画并合成视频…', event_review_rendering: '正在根据审核修改重新渲染…', cancelRequestedTitle: '正在取消', event_cancel_requested: '已请求取消任务，正在等待当前安全步骤结束。', completedTitle: '处理完成', completed: '处理完成：{seconds} 秒，{width} × {height}。', failedTitle: '任务失败', event_failed: '任务失败：{message}', cancelledTitle: '任务已取消', event_cancelled: '任务已取消。你可以重新选择素材开始。', cancelFailed: '无法取消任务：{message}', taskLoadFailed: '无法加载任务。', downloadFallback: '{message}\n视频已可下载，但无法加载转写文本和动画计划：{error}',
       validatingReviewTitle: '正在保存审核', validatingReview: '正在校验修改并重新渲染…', reviewFailedTitle: '审核失败', reviewFailed: '审核重渲染失败：{message}', replanned: '已根据修改后的转写重建动画计划，正在渲染…', searchingTitle: '正在搜索素材', searching: '正在搜索外部 B-roll 候选…', searchFailedTitle: '素材搜索失败', searchFailed: '素材搜索失败：{message}', foundCandidatesTitle: '候选已更新', foundCandidates: '找到 {count} 个候选。选择素材后保存审核修改。', manualFailed: '添加人工候选失败：{message}', manualVisual: '人工素材', unknownError: '未知错误', invalidJson: 'JSON 格式无效：{message}',
@@ -76,6 +85,15 @@
       rebuildScenes: 'Build scenes from captions',
       reviewRetry: 'Check the spoken timeline labels, references and text length.',
       reviewInvalid: 'Fill in missing text or shorten long entries.',
+      retryRender: 'Render again with saved captions and scenes', manageStorage: 'Manage storage', retryStarted: 'Rendering again with your original video, captions and scenes.',
+      retryHint: 'You can render again with the saved captions and scenes.', failureHelp: 'Check the original video and local services before trying again.',
+      cleanFiles: 'Clean temporary files', refreshStorage: 'Refresh', storageChecking: 'Checking disk space…', storageCleaning: 'Removing temporary files…',
+      storageStats: '{free} free of {total}\n{size} recoverable across {count} files',
+      storageDone: 'Removed {count} files and freed {size}. Skipped {skipped} files.', storageError: 'Storage operation failed. {message}',
+      pageAuto: 'Automatic full-screen text', pageHelp: 'Cut to type for selected chapters, contrasts or key points. Keep narration and captions. Adjust each scene in review.',
+      pageTitle: 'Full-screen text', pageActive: 'Keep audio and captions while hiding the footage', pageOff: 'Text over footage',
+      pageLong: 'Shorten the title to 16 characters or the quote to 48 characters.',
+      motionStyle: 'Motion style', style_minimal: 'Minimal', style_sketch: 'Sketch',
       personalScene: 'Your footage keeps the original narration and captions.',
       copyItem: 'Item {i}',
       quoteBody: 'Body',
@@ -111,7 +129,7 @@
       continueEyebrow: 'Quick continue', continueTitle: 'Recent task', viewAll: 'View all', noRecentTask: 'No local tasks yet. Create your first semantic video to continue it here.', continueTask: 'Continue task', recentSemanticTask: 'Semantic video task',
       privacyEyebrow: 'Local first', privacyTitle: 'Your creative material stays on your computer', privacyDescription: 'Task files, transcripts, and results live in local storage. Requests leave the device only when you choose an external media provider.',
       semanticTitle: 'Semantic video animation', semanticDescription: 'Understand spoken content and generate dynamic captions, semantic visuals, and knowledge-style packaging.', newCreation: 'New creation', workflowSteps: 'Creation steps', stepUpload: 'Upload source', stepUploadHint: 'Choose video and settings', stepProcess: 'Local processing', stepProcessHint: 'Transcribe, plan, and render', stepReview: 'Preview and review', stepReviewHint: 'Inspect output and advanced data',
-      readyTitle: 'Ready to begin', ready: 'Choose an MP4 video to begin processing.', sourceEyebrow: 'Step one', uploadTitle: 'Add talking-head footage', uploadDescription: 'Supports MP4 files up to 100 MB. The source stays in the local task directory.', dropTitle: 'Drop a video here, or click to choose', noFileChosen: 'No file selected', dropHint: 'MP4 · Up to 100 MB', generationSettings: 'Generation settings', settingsHint: 'Recommended defaults suit full local processing', workflowMode: 'Workflow mode', workflowStandard: 'Standard workflow (Stable)', workflowAgent: 'Agent workflow', directorInstruction: 'Director instruction (Optional)', directorInstructionPlaceholder: 'e.g. Make the first three seconds stronger and reduce full-screen media', approvalPolicy: 'Approval policy', approvalNever: 'Never require approval', approvalOnRisk: 'Require approval on risk', approvalAlways: 'Always require approval', agentSettingsHelp: 'Agent runs on real workflow nodes. Director instructions stay Agent-only, and approval pauses before rendering.', processingMode: 'Processing mode', profileReal: 'Real transcription + rule-based planning', profileMock: 'Mock test transcript', profileConfigured: 'Use server environment settings', externalMedia: 'Media source', providerKnowledge: 'Knowledge media mix', providerWikimedia: 'Wikimedia Commons only', providerPexels: 'Pexels (API key required)', providerMock: 'Local original infographic', providerManual: 'Manual candidate URLs only', settingPrivacyNote: 'Speech recognition and rendering run locally; external media modes may contact the selected provider.', uploadButton: 'Upload and generate', invalidFile: 'Choose a valid MP4 file.',
+      readyTitle: 'Ready to begin', ready: 'Choose an MP4 video to begin processing.', sourceEyebrow: 'Step one', uploadTitle: 'Add talking-head footage', uploadDescription: 'Supports MP4 files up to 100 MB. The source stays in the local task directory.', dropTitle: 'Drop a video here, or click to choose', noFileChosen: 'No file selected', dropHint: 'MP4 · Up to 100 MB', generationSettings: 'Generation settings', settingsHint: 'Recommended defaults suit full local processing', workflowMode: 'Workflow mode', workflowStandard: 'Standard workflow (Stable)', workflowAgent: 'Agent workflow', directorInstruction: 'Director instruction (Optional)', directorInstructionPlaceholder: 'e.g. Make the first three seconds stronger and reduce full-screen media', approvalPolicy: 'Approval policy', approvalNever: 'Never require approval', approvalOnRisk: 'Require approval on risk', approvalAlways: 'Always require approval', agentSettingsHelp: 'Agent runs on real workflow nodes. Director instructions stay Agent-only, and approval pauses before rendering.', processingMode: 'Processing mode', profileReal: 'Real transcription + rule-based planning', profileMock: 'Mock test transcript', profileConfigured: 'Use server environment settings', externalMedia: 'Media source', providerSmart: 'Smart match (local only)', providerKnowledge: 'Smart match (allow online search)', providerWikimedia: 'Wikimedia Commons only', providerPexels: 'Pexels (API key required)', providerMock: 'Local original infographic', providerManual: 'Manual candidate URLs only', settingPrivacyNote: 'Smart matching checks uploads, then the local library. Online search is optional. Unmatched scenes use an infographic.', uploadButton: 'Upload and generate', invalidFile: 'Choose a valid MP4 file.',
       processingEyebrow: 'Task in progress', processingTitle: 'Generating video locally', taskProgress: 'Task progress', processCreated: 'Task created', processTranscribe: 'Transcription and planning', processRender: 'Animation and compositing', processComplete: 'Quality check complete', cancelTask: 'Cancel task', agentExecutionEyebrow: 'Real execution state', agentExecutionTitle: 'Agent node trace', agentExecutionHelp: 'States come directly from persistent-workflow SSE node events; no estimated percentage is used.', agentRetries: '{count} retries', nodeStatusNotStarted: 'Not started', nodeStatusStarted: 'Running', nodeStatusResumed: 'Resumed', nodeStatusCompleted: 'Completed', nodeStatusFailed: 'Failed', node_upload_probe: 'Upload and probe', node_audio_asr: 'Audio and ASR', node_correction: 'Transcript correction', node_planning: 'Semantic planning', node_validation: 'Plan validation', node_render: 'Animation render', node_quality: 'Quality check', node_complete: 'Complete task',
       resultEyebrow: 'Generation complete', resultTitle: 'Your video is ready', resultDescription: 'Review playback first, then use the advanced area below to adjust the transcript, animation, or media.', downloadResult: 'Download video', summaryTitle: 'Generated locally', summaryDescription: 'The result passed technical quality checks and is ready to download or review.', durationLabel: 'Duration', resolutionLabel: 'Resolution', taskLabel: 'Task ID', secondsUnit: 'sec',
       advancedEyebrow: 'Advanced review', advancedTitle: 'Inspect and refine generated content', advancedDescription: 'Advanced data stays out of the initial workflow and appears only after the result is ready.', reviewTabs: 'Review content', transcriptTab: 'Transcript', planTab: 'Animation plan', mediaTab: 'Media review', evidenceTab: 'Evidence', agentTraceTab: 'Agent trace', activityTab: 'Task activity', transcriptTitle: 'Edit captions', transcriptHelp: 'Caption changes refresh titles unless you also edit the scene plan.', planTitle: 'Edit on-screen text', planHelp: 'Edit display text alongside the spoken words. Timelines and referenced labels must match their source.', evidenceTitle: 'Knowledge evidence and citations', evidenceHelp: 'Shows local knowledge excerpts, sources, and live index status used by the Agent. Invalid citations cannot pass approval or re-render.', evidenceValid: 'All citations are valid ({count})', evidenceInvalid: 'Invalid citations found ({count})', evidenceEmpty: 'This plan uses no knowledge evidence; factual visuals are safely downgraded.', evidenceSource: 'Source: {source}', evidenceCitedBy: 'Cited by: {animations}', evidenceStatus: 'Index status: {status}', agentTraceTitle: 'Agent audit summary', agentTraceHelp: 'Shows nodes, tools, retries, durations, and structured errors only—never private chain of thought or content bodies.', traceStatus: 'Status: {status}', tracePlanner: 'Planner: {planner}', traceRetries: 'Retries: {count}', traceEntry: '{node} · {type} · {status}', traceDuration: 'Duration {duration} ms', traceViolations: 'Issues: {codes}', noAgentTrace: 'Agent Trace is not available yet.',
@@ -119,7 +137,7 @@
       planPatchTab: 'Natural-language edit', planPatchTitle: 'Natural-language plan edit', planPatchHelp: 'Preview typed changes item by item. Approval does not change the formal plan; Apply revalidates and renders it.', planTimelineLabel: 'Animation timeline', planPatchInstruction: 'Edit instruction', planPatchPlaceholder: 'e.g. Make the first three seconds stronger and reduce full-screen media', previewPlanPatch: 'Preview changes', approveSelectedPatch: 'Approve selected', rejectPatch: 'Reject patch', applyPatch: 'Apply and re-render', undoPatch: 'Undo latest edit', patchBefore: 'Before', patchAfter: 'After', patchReason: 'Reason: {reason} · confidence {confidence}', patchEmpty: 'Enter a director edit instruction to generate an itemized preview.', patchPreviewed: 'Patch preview created; the formal plan is unchanged.', patchApproved: 'Selected changes approved; the formal plan is still unchanged.', patchRejected: 'The patch was rejected.', patchRendering: 'The patch was applied and is re-rendering.', patchUndone: 'The latest edit was undone and the previous version is rendering.',
       reviewTitle: 'External B-roll review', reviewNote: 'External material is an effect-validation prototype only. Review source, rights, accuracy, and suitability before commercial publication.', searchQueryLabel: 'Search query', searchPlaceholder: 'e.g. supermarket product', mediaTypeLabel: 'Type', imageKind: 'Image', videoKind: 'Video', searchButton: 'Search media', manualUrlLabel: 'Manual candidate URL', manualUrlPlaceholder: 'https://...', addManualButton: 'Add candidate', activityTitle: 'Task events', activityHelp: 'Events received by this browser session for creation, processing, rendering, and review.', replanNote: 'Caption changes regenerate scenes unless you also edit the scene plan.', saveReview: 'Save edits and re-render',
       tasksEyebrow: 'On-device tasks', tasksTitle: 'Recent tasks', tasksDescription: 'Only real tasks created or restored by this browser are shown. No sample data is generated.', restoreTitle: 'Restore an existing task', restoreDescription: 'Enter a local task ID to reopen a task that still exists in the storage directory.', taskIdPlaceholder: 'Task ID', restoreButton: 'Restore task', restoringTask: 'Looking for the local task…', restoreFailed: 'Could not restore this task: {message}', noTasks: 'No recent tasks to show.', openTask: 'Open task', unknownFile: 'Filename not recorded', unavailableTask: 'Task is no longer available in local storage',
-      settingsEyebrow: 'Platform settings', settingsTitle: 'Settings', settingsDescription: 'Only preferences backed by real local workspace capabilities are shown.', interfaceLanguage: 'Interface language', interfaceLanguageDescription: 'The language preference is stored in this browser and persists after refresh.', storageTitle: 'Local data', storageDescription: 'Uploads, the task database, transcripts, plans, and results are stored by FastAPI in the local storage directory. There is no cloud sync or account feature.', localStorageActive: 'Local storage enabled',
+      settingsEyebrow: 'Platform settings', settingsTitle: 'Settings', settingsDescription: 'Only preferences backed by real local workspace capabilities are shown.', interfaceLanguage: 'Interface language', interfaceLanguageDescription: 'The language preference is stored in this browser and persists after refresh.', storageTitle: 'Local data', storageDescription: 'Verified exports automatically shed their temporary overlays. Cleanup removes leftover overlays from finished tasks and extracted audio and render settings from successful tasks. Originals, assets, captions, scenes and exports stay on this device.', localStorageActive: 'Local storage enabled',
       statusPending: 'Pending', statusProcessing: 'Processing', statusRendering: 'Rendering', statusAwaitingApproval: 'Awaiting approval', statusRejected: 'Rejected', statusCompleted: 'Completed', statusFailed: 'Failed', statusCancelled: 'Cancelled', statusUnavailable: 'Unavailable',
       uploadingTitle: 'Uploading', uploading: 'Saving the video to the local task directory…', uploadFailedTitle: 'Upload failed', uploadFailed: 'Upload failed: {message}', taskCreatedTitle: 'Task created', event_created: 'Task created and waiting for local processing.', processingStatusTitle: 'Analyzing content', event_processing: 'Extracting audio, transcribing speech, and planning semantic visuals…', renderingStatusTitle: 'Compositing video', event_rendering: 'Rendering animation and compositing the final video…', event_review_rendering: 'Re-rendering the reviewed changes…', cancelRequestedTitle: 'Cancelling', event_cancel_requested: 'Cancellation requested. Waiting for the current safe step to finish.', completedTitle: 'Processing complete', completed: 'Completed: {seconds} seconds, {width} × {height}.', failedTitle: 'Task failed', event_failed: 'Task failed: {message}', cancelledTitle: 'Task cancelled', event_cancelled: 'Task cancelled. You can choose another source and start again.', cancelFailed: 'Could not cancel the task: {message}', taskLoadFailed: 'Could not load the task.', downloadFallback: '{message}\nThe video is downloadable, but the transcript and plan could not be loaded: {error}',
       validatingReviewTitle: 'Saving review', validatingReview: 'Validating edits and re-rendering…', reviewFailedTitle: 'Review failed', reviewFailed: 'Review re-render failed: {message}', replanned: 'The animation plan was rebuilt from the edited transcript; rendering now…', searchingTitle: 'Searching media', searching: 'Searching external B-roll candidates…', searchFailedTitle: 'Media search failed', searchFailed: 'Media search failed: {message}', foundCandidatesTitle: 'Candidates updated', foundCandidates: 'Found {count} candidates. Choose one, then save review edits.', manualFailed: 'Could not add the manual candidate: {message}', manualVisual: 'manual visual', unknownError: 'Unknown error', invalidJson: 'Invalid JSON: {message}',
@@ -128,8 +146,8 @@
     },
   };
 
-  translations['zh-CN'].settingPrivacyNote = '默认语音识别与渲染在本机完成；外部素材模式会访问所选素材服务，配置为 DeepSeek 时会把校正后转录与可选 Agent 指令发送给 DeepSeek。';
-  translations.en.settingPrivacyNote = 'Speech recognition and rendering stay local by default; external media modes contact their provider, and configured DeepSeek planning sends the corrected transcript and optional Agent instruction to DeepSeek.';
+  translations['zh-CN'].settingPrivacyNote = '智能匹配优先使用你上传的素材，再查本地图库。允许联网后才会搜索外部素材，找不到时使用信息图。选择 DeepSeek 规划时，校正后的转录与可选 Agent 指令会发送给 DeepSeek。';
+  translations.en.settingPrivacyNote = 'Smart matching checks uploads, then the local library. Online search is optional. Unmatched scenes use an infographic. DeepSeek planning sends the corrected transcript and optional Agent instruction to DeepSeek.';
 
   window.APP_I18N = translations;
 
@@ -489,6 +507,38 @@
     });
   }
 
+  // Exclude reserved footage (even if temporarily disabled) and word-timed timelines.
+  function pageChoice(scene, plan, card, onChange) {
+    if (scene.type === 'media_visual' || scene.parameters.variant === 'timeline' ||
+        scene.selection_reason === 'subtitle_only' || scene.end_ms - scene.start_ms < 900 ||
+        plan.animations.some(a => a.id !== scene.id && a.start_ms < scene.end_ms && scene.start_ms < a.end_ms)) return;
+    const label = sceneElement('label', 'page-choice', '');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !!scene.text_page;
+    const hint = sceneElement('small', '', '');
+    const sync = () => {
+      const {text,body} = scene.parameters;
+      const tooLong = (text && Array.from(text.trim()).length > 16) || (body && Array.from(body.trim()).length > 48);
+      box.disabled = !!tooLong;
+      if (tooLong && box.checked) {
+        scene.text_page = box.checked = false;
+        onChange();
+      }
+      card.classList.toggle('is-page', box.checked);
+      hint.textContent = t(tooLong ? 'pageLong' : box.checked ? 'pageActive' : 'pageOff');
+    };
+    label.append(box, sceneElement('strong', '', t('pageTitle')), hint);
+    card.append(label);
+    box.addEventListener('change', () => {
+      scene.text_page = box.checked;
+      sync();
+      onChange();
+    });
+    card.addEventListener('input', sync);
+    sync();
+  }
+
   function drawScenes(container, plan, segments, onChange) {
     container.replaceChildren();
     (plan?.animations || []).forEach((scene, index) => {
@@ -527,14 +577,65 @@
             kind === 'timeline' ? 6 : 24, value => { params.items[i] = value; onChange(); }));
         }
       }
+      pageChoice(scene, plan, card, onChange);
       container.append(card);
     });
   }
+
+  // One accessible radio group for each stage. All three share the same style keys.
+  const styleGroups = {};
+  for (const stage of ['upload', 'approval', 'review']) {
+    const fieldset = $('#' + stage + '-style');
+    const legend = document.createElement('legend');
+    legend.dataset.i18n = 'motionStyle';
+    fieldset.append(legend);
+    const radios = {};
+    for (const value of ['minimal', 'sketch']) {
+      const label = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = stage + '-motion-style';
+      radio.value = value;
+      radio.checked = value === 'minimal';
+      const sample = sceneElement('span', 'sample-' + value, '');
+      const icon = sceneElement('b', '', 'Aa');
+      icon.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.dataset.i18n = 'style_' + value;
+      sample.append(icon, text);
+      label.append(radio, sample);
+      fieldset.append(label);
+      radios[value] = radio;
+    }
+    styleGroups[stage] = {
+      get value() { return radios.sketch.checked ? 'sketch' : 'minimal'; },
+      set value(value) { radios[value === 'sketch' ? 'sketch' : 'minimal'].checked = true; },
+    };
+  }
+
+  $('#approval-style').addEventListener('change', () => {
+    const draft = state.approvalDraft;
+    if (!draft) return;
+    draft.style = styleGroups.approval.value;
+    if (draft.plan) draft.plan.motion_style = draft.style;
+    refreshApprovalActions();
+  });
+
+  $('#review-style').addEventListener('change', () => {
+    try {
+      const plan = currentPlan();
+      plan.motion_style = styleGroups.review.value;
+      writePlan(plan);
+    } catch (error) {
+      setStatus('invalidJson', {message: error.message}, {titleKey: 'reviewFailedTitle', tone: 'error'});
+    }
+  });
 
   function drawReviewEditors() {
     if (!refs.transcript.value || !refs.plan.value) return;
     const transcript = JSON.parse(refs.transcript.value);
     const plan = currentPlan();
+    styleGroups.review.value = plan.motion_style;
     function renderScenes() {
       drawScenes($('#plan-cards'), plan, transcript.segments, () => {
         refs.plan.value = pretty(plan);
@@ -584,10 +685,12 @@
         translations[state.language][key] ? t(key) : t('approvalReasonFallback')));
     });
     if (!preserve) {
-      state.approvalDraft = structuredClone({plan: approval.candidate_plan, segments: approval.subtitles || []});
+      state.approvalDraft = structuredClone({plan: approval.candidate_plan, segments: approval.subtitles || [],
+        style: approval.candidate_plan?.motion_style || approval.motion_style || 'minimal'});
       $('#approval-captions').parentElement.open = !approval.candidate_plan;
     }
     const draft = state.approvalDraft;
+    styleGroups.approval.value = draft.style;
     drawAnalysis($('#approval-analysis'), approval, draft.plan);
     drawMaterials($('#approval-materials'), approval.materials, true);
     const scenes = () => drawScenes(refs.approvalPlan, draft.plan, draft.segments, refreshApprovalActions);
@@ -635,7 +738,7 @@
       });
       if (!plan) action = 'replan';
       options.headers = {'Content-Type': 'application/json'};
-      options.body = JSON.stringify(action === 'replan' ? {subtitle_edits} : {plan, subtitle_edits});
+      options.body = JSON.stringify(action === 'replan' ? {subtitle_edits, motion_style: state.approvalDraft.style} : {plan, subtitle_edits});
     }
     try {
       setStatus('approvalSubmitting', {}, {titleKey: 'approvalSubmittingTitle', tone: 'info'});
@@ -717,10 +820,70 @@
     if (routeChanged) window.scrollTo({top: 0, left: 0});
     if (route.view === 'home') renderHomeRecent();
     if (route.view === 'tasks') renderRecentTasks();
+    if (route.view === 'settings') updateStorage();
     if (route.view === 'semantic-video' && options.loadTask !== false && state.taskId && state.loadedTaskId !== state.taskId) {
       loadTask(state.taskId).catch(handleTaskLoadFailure);
     }
   }
+
+  function storageSize(bytes) {
+    const [unit, scale] = bytes >= 1e9 ? ['GB', 1e9] : bytes >= 1e6 ? ['MB', 1e6] : bytes >= 1000 ? ['KB', 1000] : ['B', 1];
+    return `${(bytes / scale).toLocaleString(state.language, {maximumFractionDigits: 2})} ${unit}`;
+  }
+
+  async function updateStorage(clean = false) {
+    const refresh = $('#storage-refresh');
+    const cleanup = $('#storage-clean');
+    const note = $('#storage-note');
+    if (refresh.disabled) return;
+    cleanup.disabled = refresh.disabled = true;
+    note.textContent = t(clean ? 'storageCleaning' : 'storageChecking');
+    try {
+      const response = await fetch(clean ? '/api/storage/cleanup' : '/api/storage',
+        clean ? {method: 'POST', headers: {'X-Storage-Action': 'cleanup'}} : {cache: 'no-store'});
+      if (!response.ok) throw new Error(await responseError(response));
+      const report = await response.json();
+      $('#storage-info').textContent = t('storageStats', {
+        free: storageSize(report.free_bytes), total: storageSize(report.total_bytes),
+        size: storageSize(report.reclaimable_bytes), count: report.file_count,
+      });
+      note.textContent = clean ? t('storageDone', {
+        size: storageSize(report.released_bytes), count: report.removed_files, skipped: report.skipped,
+      }) : '';
+      cleanup.disabled = report.file_count === 0;
+    } catch (error) {
+      note.textContent = t('storageError', {message: error.message});
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+
+  $('#storage-refresh').addEventListener('click', () => updateStorage());
+  $('#storage-clean').addEventListener('click', () => updateStorage(true));
+
+  $('#retry-render').addEventListener('click', async (event) => {
+    const id = state.taskId;
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/videos/${encodeURIComponent(id)}/retry`,
+        {method: 'POST', headers: {'X-Storage-Action': 'retry'}});
+      if (!response.ok) throw new Error(await responseError(response));
+      const payload = await response.json();
+      if (state.taskId !== id) return;
+      state.lastEventId = payload.after_event_id;
+      state.currentTask = {...state.currentTask, status: 'rendering', retryable: false};
+      rememberTask(id, {status: 'rendering'});
+      setWorkflowStage('processing');
+      updateProgress('review_rendering');
+      setStatus('retryStarted', {}, {titleKey: 'renderingStatusTitle', tone: 'info'});
+      watchTask(id);
+    } catch (error) {
+      if (state.taskId === id) setStatus('event_failed', {message: error.message}, {titleKey: 'failedTitle', tone: 'error'});
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   function readRecentTasks() {
     try {
@@ -928,6 +1091,7 @@
   }
 
   function setWorkflowStage(stage, options = {}) {
+    $('#retry-actions').hidden = true;
     document.querySelectorAll('.workflow-steps li').forEach((item) => {
       const order = {upload: 0, processing: 1, review: 2};
       const itemOrder = order[item.dataset.step];
@@ -1098,12 +1262,14 @@
     ['failed', 'cancelled'].forEach((name) => {
       source.addEventListener(name, (event) => {
         const detail = readEvent(event, name);
+        if (options.terminalReplay) return;
         closeEventSource();
         state.currentTask = {...(state.currentTask || {}), status: name};
         setWorkflowStage('upload');
         setStatus(`event_${name}`, {message: detail.message || t('unknownError')}, {titleKey: name === 'failed' ? 'failedTitle' : 'cancelledTitle', tone: name === 'failed' ? 'error' : 'warning'});
         rememberTask(id, {status: name});
-        if (isAgentTask()) loadAgentTrace(id).catch(() => {});
+        if (name === 'failed') loadTask(id).catch(handleTaskLoadFailure);
+        else if (isAgentTask()) loadAgentTrace(id).catch(() => {});
       });
     });
   }
@@ -1162,6 +1328,7 @@
       watchTask(id);
     } else if (['pending', 'processing', 'rendering'].includes(task.status)) {
       setWorkflowStage('processing');
+      state.lastEventId = Math.max(state.lastEventId, task.after_event_id || 0);
       const eventType = task.status === 'pending' ? 'created' : task.status;
       updateProgress(eventType);
       const config = task.status === 'rendering' ? ['event_rendering', 'renderingStatusTitle'] : task.status === 'processing' ? ['event_processing', 'processingStatusTitle'] : ['event_created', 'taskCreatedTitle'];
@@ -1176,7 +1343,9 @@
     } else {
       setWorkflowStage('upload');
       const failed = task.status === 'failed';
-      setStatus(failed ? 'event_failed' : 'event_cancelled', {message: task.error || t('unknownError')}, {titleKey: failed ? 'failedTitle' : 'cancelledTitle', tone: failed ? 'error' : 'warning'});
+      $('#retry-actions').hidden = !failed || !task.retryable;
+      const message = task.failure_hint || t(task.retryable ? 'retryHint' : 'failureHelp');
+      setStatus(failed ? 'event_failed' : 'event_cancelled', {message}, {titleKey: failed ? 'failedTitle' : 'cancelledTitle', tone: failed ? 'error' : 'warning'});
       if (task.workflow_mode === 'agent') await loadAgentTrace(id).catch(() => {});
     }
     return task;
@@ -1218,8 +1387,10 @@
       item.className = `timeline-item timeline-${animation.type}`;
       item.style.left = `${Math.min(100, animation.start_ms / duration * 100)}%`;
       item.style.width = `${Math.max(3, (animation.end_ms - animation.start_ms) / duration * 100)}%`;
-      item.title = `${animation.id} · ${animation.start_ms}–${animation.end_ms} ms`;
-      item.textContent = animation.parameters?.title || animation.parameters?.text || animation.id;
+      const name = animation.parameters?.title || animation.parameters?.text || animation.parameters?.headline || t(animation.type);
+      if (animation.text_page) item.classList.add('timeline-page');
+      item.textContent = (animation.text_page ? t('pageTitle') + ' · ' : '') + name;
+      item.title = item.textContent + ' · ' + timeRange(animation);
       refs.planTimeline.append(item);
     });
   }
@@ -1524,6 +1695,8 @@
     });
     data.append('workflow_mode', refs.workflowMode.value);
     data.append('processing_profile', refs.processingProfile.value);
+    data.append('motion_style', styleGroups.upload.value);
+    data.append('auto_text_pages', String($('#auto-text-pages').checked));
     data.append('media_provider', refs.uploadMediaProvider.value);
     if (refs.workflowMode.value === 'agent') {
       data.append('director_instruction', refs.directorInstruction.value.trim());
@@ -1622,7 +1795,9 @@
       setStatus('reviewFailed', {message: t('reviewInvalid')}, {titleKey: 'reviewFailedTitle', tone: 'error'});
       return;
     }
-    body.keep_plan = JSON.stringify(body.plan) !== JSON.stringify(state.currentTask.plan);
+    // Style changes alone must not suppress replanning after subtitle edits.
+    const content = plan => JSON.stringify({...plan, motion_style: undefined});
+    body.keep_plan = content(body.plan) !== content(state.currentTask.plan);
     const keepResult = !refs.result.hidden;
     try {
       refs.saveReview.disabled = true;

@@ -55,6 +55,12 @@ class MockMediaProvider:
         return []
 
 
+class SmartLocalProvider(MockMediaProvider):
+    """Library lookup happens before search. A miss must never contact a service."""
+
+    name = "smart"
+
+
 class ManualMediaProvider:
     """Signals that the reviewer should add an explicit candidate URL."""
 
@@ -257,6 +263,8 @@ class PexelsProvider:
 
 
 def get_media_provider_by_name(name: str, settings: Settings) -> ExternalMediaProvider:
+    if name == "smart":
+        return SmartLocalProvider()
     if name == "mock":
         return MockMediaProvider()
     if name == "manual":
@@ -267,7 +275,7 @@ def get_media_provider_by_name(name: str, settings: Settings) -> ExternalMediaPr
         return KnowledgeMediaProvider(settings.media_search_timeout_seconds)
     if name == "pexels":
         return PexelsProvider(settings.pexels_api_key, settings.media_search_timeout_seconds)
-    raise MediaProviderError("MEDIA_PROVIDER must be mock, manual, knowledge, wikimedia_commons, or pexels")
+    raise MediaProviderError("MEDIA_PROVIDER must be smart, mock, manual, knowledge, wikimedia_commons, or pexels")
 
 
 def get_media_provider(settings: Settings) -> ExternalMediaProvider:

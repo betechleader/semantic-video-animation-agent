@@ -274,6 +274,21 @@ def update_transcript(task_id: str, transcript: dict) -> bool:
         return True
 
 
+def claim_failed_render(task_id: str) -> int | None:
+    """Claim one retry atomically, returning the event cursor before new progress."""
+    with next(get_session()) as session:
+        changed = session.execute(update(VideoTask).where(
+            VideoTask.task_id == task_id, VideoTask.status == TaskStatus.FAILED,
+            VideoTask.cancel_requested.is_(False),
+        ).values(status=TaskStatus.RENDERING, error=None))
+        if changed.rowcount != 1:
+            return None
+        event = _event(task_id, "review_rendering", "Retrying saved render", {"status": "rendering"})
+        session.add(event)
+        session.commit()
+        return event.id
+
+
 def start_review_render(task_id: str, transcript: dict, plan: dict) -> bool:
     """Persist a user-approved review edit and return a completed task to rendering."""
     with next(get_session()) as session:

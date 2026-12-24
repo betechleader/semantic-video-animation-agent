@@ -288,6 +288,7 @@ class Animation(BaseModel):
     end_ms: int = Field(gt=0)
     trigger_text: str = Field(min_length=1)
     parameters: KeywordPopParameters | QuoteCardParameters | MediaVisualParameters | InformationGraphicParameters
+    text_page: bool = False
     evidence_ids: list[str] = Field(default_factory=list, max_length=8)
     confidence: float | None = Field(default=None, ge=0, le=1)
     selection_reason: str | None = Field(default=None, min_length=1, max_length=240)
@@ -330,10 +331,14 @@ class SemanticSegment(BaseModel):
         return self
 
 
+MotionStyle = Literal["minimal", "sketch"]
+
+
 class AnimationPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    media_provider: Literal["mock", "manual", "knowledge", "wikimedia_commons", "pexels"] = "mock"
+    media_provider: Literal["smart", "mock", "manual", "knowledge", "wikimedia_commons", "pexels"] = "mock"
+    motion_style: MotionStyle = "minimal"
     animations: list[Animation] = Field(min_length=1)
     semantic_segments: list[SemanticSegment] = Field(default_factory=list)
     evidence: list[EvidenceReference] = Field(default_factory=list, max_length=50)
@@ -356,6 +361,10 @@ class ApprovalSubtitles(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     subtitle_edits: dict[int, str] = Field(default_factory=dict)
+
+
+class ApprovalReplan(ApprovalSubtitles):
+    motion_style: MotionStyle | None = None
 
 
 class AgentApprovalEdit(ApprovalSubtitles):

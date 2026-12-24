@@ -64,7 +64,7 @@ def _curated_knowledge_asset(query: str) -> dict[str, str] | None:
     for asset in _CURATED_KNOWLEDGE_ASSETS:
         if any(term in normalized for term in asset["terms"]):
             source = KNOWLEDGE_ASSET_ROOT / asset["filename"]
-            if source.is_file():
+            if source.is_file() and not source.is_symlink():
                 return {**asset, "path": str(source)}
     return None
 
@@ -254,8 +254,8 @@ def prepare_media_assets(
             continue
         previous = existing.get(params.asset_id)
         curated = (
-            _curated_knowledge_asset(params.search_query)
-            if active_provider.name == "knowledge" and not params.selected_candidate_id
+            (_curated_knowledge_asset(params.search_query) or _curated_knowledge_asset(params.title))
+            if active_provider.name in {"smart", "knowledge"} and not params.selected_candidate_id
             else None
         )
         if params.selected_candidate_id and params.selected_candidate_id not in known_candidates:
@@ -265,7 +265,10 @@ def prepare_media_assets(
             and previous.search_query == params.search_query
             and (params.selected_candidate_id is None or params.selected_candidate_id == previous.candidate_id)
         )
-        obsolete_fallback = bool(curated and previous and previous.provider == "original_infographic")
+        obsolete_fallback = bool(
+            previous and previous.provider == "original_infographic"
+            and (curated or active_provider.name == "knowledge")
+        )
         if selection_unchanged and not obsolete_fallback and _audit_matches_local_file(task_dir, previous):
             audits.append(previous.model_copy(update={
                 "search_query": params.search_query, "usage_start_ms": animation.start_ms, "usage_end_ms": animation.end_ms,

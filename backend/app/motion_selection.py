@@ -1,8 +1,21 @@
 """Deterministic projections of spoken phrases, shared by planning and review."""
 import re
+from pathlib import Path
 
 from .planning_rules import PlanningRuleError, timeline_word_starts, validate_animation_plan
-from .schemas import Animation, AnimationPlan, Transcript
+from .schemas import Animation, AnimationPlan, MotionStyle, Transcript
+
+
+def save_initial_style(task_dir: Path, style: MotionStyle) -> None:
+    # The initial job may run in a separate worker before a plan exists.
+    (task_dir / "motion_style.txt").write_text(style, encoding="ascii")
+
+
+def initial_style(task_dir: Path) -> MotionStyle:
+    path = task_dir / "motion_style.txt"
+    return "sketch" if path.is_file() and path.read_bytes() == b"sketch" else "minimal"
+
+
 
 # Normalize for matching only. Labels and captions keep the speaker's script.
 _VARIANTS = str.maketrans("個後兩週現與對還變據數統計發證導實驗險療藍綠黃紅畫圖書鏡頭機視頻學習攝場風體車貓動樂間點燈樣選擇", "个后两周现与对还变据数统计发证导实验险疗蓝绿黄红画图书镜头机视频学习摄场风体车猫动乐间点灯样选择")
@@ -42,6 +55,14 @@ def _structure(text: str):
                 return "timeline", "时间对照", items, text[a.start():a.end()]
     if times:
         return None
+    # A single short chapter must be a literal projection of the spoken text.
+    # Preserve the original ordinal, including when a clip starts at method 2.
+    chapter = re.fullmatch(
+        r"(第(?:[一二三四五六七八九十]{1,3}|[1-9][0-9]?)(?:个方法|個方法|种方法|種方法|步|点|點|章))"
+        r"[，,:：]?(?:就是|是)?([一-鿿A-Za-z0-9]{2,10})", text
+    )
+    if chapter and not re.search(r"第[一二三四五六七八九十0-9]", chapter[2]):
+        return "number_list", chapter[1], [chapter[2]], chapter[2]
     # Explicit enumeration only. A single ordinal is not a multi-item list.
     if text.startswith("第一") and "第二" in text:
         parts = re.split(r"第([一二三四])(?:个)?(?:是|步)?[、，,:：]?", text)

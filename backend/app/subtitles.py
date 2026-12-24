@@ -233,7 +233,7 @@ def renderer_animations(plan: AnimationPlan, cues: list[dict], transcript: Trans
         payload = animation.model_dump()
         if isinstance(animation.parameters, InformationGraphicParameters) and animation.parameters.variant == "timeline":
             payload["parameters"]["item_start_ms"] = timeline_word_starts(animation, transcript)
-        if animation.type == "keyword_pop":
+        if animation.type == "keyword_pop" and not animation.text_page:
             trigger = re.sub(r"\s+", "", animation.trigger_text)
             title = animation.parameters.text
             if animation.selection_reason == "subtitle_only" and title == "仅字幕":

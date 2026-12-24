@@ -53,7 +53,7 @@ class CreateVideoInput(BaseModel):
     )
     workflow_mode: Literal["standard", "agent"] = "standard"
     processing_profile: Literal["configured", "real", "mock", "ai"] = "configured"
-    media_provider: Literal["mock", "manual", "knowledge", "wikimedia_commons", "pexels"] = "mock"
+    media_provider: Literal["smart", "mock", "manual", "knowledge", "wikimedia_commons", "pexels"] = "mock"
     director_instruction: str | None = Field(default=None, max_length=DIRECTOR_INSTRUCTION_MAX_LENGTH)
     approval_policy: Literal["never", "on_risk", "always"] = "never"
 

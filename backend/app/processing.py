@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import time
+from tempfile import TemporaryDirectory
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
@@ -18,6 +19,7 @@ from .quality import QualityValidationError, validate_animation_safe_areas, veri
 from .schemas import AnimationPlan, Transcript, VideoMetadata
 from .subtitles import build_dynamic_subtitle_cues, renderer_animations, renderer_font_data_uri, write_ass
 from .video import ensure_storage_path
+from .storage_manager import check_space, discard_overlay
 
 
 class ProcessingError(RuntimeError):
@@ -32,7 +34,8 @@ T = TypeVar("T")
 StageRunner = Callable[[str, Callable[[], T]], T]
 
 
-def _run(command: list[str], *, cwd: Path | None = None, task_id: str | None = None) -> None:
+def _run(command: list[str], *, cwd: Path | None = None, task_id: str | None = None, temp: str | None = None, timeout: float | None = None) -> None:
+    limit = timeout or COMMAND_TIMEOUT_SECONDS
     try:
         creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         process = subprocess.Popen(
@@ -43,10 +46,11 @@ def _run(command: list[str], *, cwd: Path | None = None, task_id: str | None = N
             text=True,
             errors="replace",
             creationflags=creationflags,
+            env={**os.environ, "TEMP": temp, "TMP": temp, "TMPDIR": temp} if temp else None,
         )
         if task_id:
             process_registry.register(task_id, process)
-        deadline = time.monotonic() + COMMAND_TIMEOUT_SECONDS
+        deadline = time.monotonic() + limit
         while True:
             if task_id and is_cancellation_requested(task_id):
                 process_registry.cancel(task_id)
@@ -54,7 +58,7 @@ def _run(command: list[str], *, cwd: Path | None = None, task_id: str | None = N
                 raise ProcessingCancelled("Task was cancelled while running an external command")
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise subprocess.TimeoutExpired(command, COMMAND_TIMEOUT_SECONDS)
+                raise subprocess.TimeoutExpired(command, limit)
             try:
                 stdout, stderr = process.communicate(timeout=min(0.5, remaining))
                 break
@@ -62,7 +66,8 @@ def _run(command: list[str], *, cwd: Path | None = None, task_id: str | None = N
                 continue
     except (OSError, subprocess.TimeoutExpired) as exc:
         if "process" in locals() and process.poll() is None:
-            process.terminate()
+            if not task_id or not process_registry.cancel(task_id):
+                process.terminate()
         raise ProcessingError(f"External command failed: {exc}") from exc
     finally:
         if task_id and "process" in locals():
@@ -89,7 +94,7 @@ def remotion_render_command(
     npx_executable = "npx.cmd" if (platform_name or os.name) == "nt" else "npx"
     return [
         npx_executable, "remotion", "render", "src/index.ts", "AnimationOverlay", str(overlay),
-        "--codec=prores", "--prores-profile=4444", "--image-format=png", "--pixel-format=yuva444p10le",
+        "--muted", "--codec=prores", "--prores-profile=4444", "--image-format=png", "--pixel-format=yuva444p10le",
         f"--props={props_file}",
     ]
 
@@ -138,6 +143,7 @@ def render_and_composite_video(
         return stage_runner(stage, action) if stage_runner else action()
 
     safe_dir = ensure_storage_path(task_dir)
+    check_space(safe_dir, metadata)
     source = safe_dir / "source.mp4"
     overlay = safe_dir / "animation.mov"
     props_file = safe_dir / "remotion_props.json"
@@ -171,6 +177,7 @@ def render_and_composite_video(
         raise ProcessingError(f"Final animation plan validation failed: {exc}") from exc
     cues = build_dynamic_subtitle_cues(transcript, plan)
     props = {
+        "motionStyle": plan.motion_style,
         "animations": renderer_animations(plan, cues, transcript),
         "mediaAssets": renderer_media_assets(safe_dir, plan),
         "mediaPlacements": [placement.model_dump() for placement in plan.media_placements],
@@ -185,7 +192,9 @@ def render_and_composite_video(
         command = remotion_render_command(overlay, props_file)
         if any("static_file" in asset for asset in props["mediaAssets"]):
             command.append(f"--public-dir={safe_dir / 'uploads'}")
-        _run(command, cwd=RENDERER_ROOT, task_id=task_id)
+        with TemporaryDirectory(dir=safe_dir, prefix="render-", ignore_cleanup_errors=True) as temp:
+            _run(command, cwd=RENDERER_ROOT, task_id=task_id, temp=str(Path(temp).resolve()),
+                 timeout=max(COMMAND_TIMEOUT_SECONDS, min(1800, 30 + 2 * metadata.duration_seconds)))
         try:
             verify_overlay_has_alpha(overlay)
         except QualityValidationError as exc:
@@ -198,16 +207,25 @@ def render_and_composite_video(
         # rendered in Remotion so word-level emphasis and kinetic timing can be
         # synchronized to the same props file as the semantic visual plan.
         write_ass(transcript, subtitles, metadata.width, metadata.height)
+        pending = safe_dir / "result.pending.mp4"
         command = [
             "ffmpeg", "-y", "-i", str(source), "-i", str(overlay),
             "-filter_complex", "[0:v][1:v]overlay=0:0:format=auto[v]", "-map", "[v]",
         ]
         if metadata.has_audio:
             command.extend(["-map", "0:a:0?", "-c:a", "aac"])
-        command.extend(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-shortest", str(result)])
-        _run(command, task_id=task_id)
-        if not result.is_file() or result.stat().st_size == 0:
-            raise ProcessingError("Rendering completed without producing result.mp4")
+        command.extend(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-shortest", str(pending)])
+        try:
+            _run(command, task_id=task_id)
+            if not pending.is_file() or pending.stat().st_size == 0:
+                raise ProcessingError("Rendering completed without producing result.mp4")
+            if result.exists():
+                verify_output_quality(pending, metadata)
+            pending.replace(result)
+        except (OSError, QualityValidationError) as exc:
+            raise ProcessingError(f"Could not save result: {exc}") from exc
+        finally:
+            pending.unlink(missing_ok=True)
 
     run_stage("compositing", composite)
     return transcript.model_dump(), plan.model_dump()
@@ -234,4 +252,6 @@ def verify_and_write_output_quality(
         except QualityValidationError as exc:
             raise ProcessingError(f"Output quality validation failed: {exc}") from exc
 
-    return run_stage("quality_check", check_quality)
+    report = run_stage("quality_check", check_quality)
+    discard_overlay(safe_dir)
+    return report

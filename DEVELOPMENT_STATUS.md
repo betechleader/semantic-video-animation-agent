@@ -1,5 +1,31 @@
 # Development Status
 
+## Local-first smart matching
+
+- The web upload and HTTP upload API default to smart local matching. Existing explicit modes remain available. Knowledge mode enables online fallback. Personal uploads take precedence over curated local references.
+- Automatic planning extends short stills toward 2.5 seconds within the sentence and before the next scene. Video clips and the renderer are unchanged.
+- Verified with 271 Python tests, 18 renderer tests, TypeScript, the renderer build, JavaScript syntax and focused Ruff. A local comparison export showed both matched images and retained its audio stream.
+
+## Render storage and recovery
+
+- Upload, review, retry and rendering check free space on the task volume. Remotion writes temporary frames inside a per-render directory there. Successful quality checks release the alpha movie. An existing export stays in place until its replacement has passed video validation.
+- Settings reports disk space and removable bytes. Cleanup checks terminal task state and explicit filenames under local task directories, skipping links and active jobs. Both workflows persist the transcript and plan before rendering. Eligible failed tasks can retry once per failure without rerunning speech recognition or planning.
+- Verified locally with 267 passing Python tests, 18 renderer tests, TypeScript, renderer build, JavaScript syntax, focused Ruff and simulated storage and retry actions at 390 and 1280 px. A previously failed local export completed with audio. Temporary frames and the alpha overlay were absent after verification.
+- Free space is an estimate based on video length and resolution. Concurrent jobs can consume it. Retry recreates the animation from the beginning and requires the saved source, captions, plan, required approvals and accessible assets.
+
+## Full-screen kinetic text cutaways
+
+- Both workflows and subtitle replanning select eligible existing scenes after footage placement. Automatic pages are optional, leave the beginning and ending visible, and use at most one quarter of the time up to the last caption. Reviewers can select individual scenes. Previously saved scenes default to overlays.
+- Remotion wipes to an opaque text composition and returns to the running source. Captions share word timing and use a high-contrast palette on paper. Timeline graphics, media, subtitle-only cues and very short segments keep their original rendering. Selection uses editorial rules without face or scene detection.
+- Local checks passed 261 Python tests, 18 renderer tests, TypeScript, Remotion build, focused Ruff, JavaScript syntax and offline Agent evaluation. Reviewed desktop and mobile controls, horizontal and vertical layouts and a 300-frame silent style comparison. In a 716-frame test using an illustrated narrator and synthetic speech, the local AI Agent selected one of three highlights at 10.50–11.80 seconds. Inspected frames and compared the source and output audio waveforms. Samples are local only.
+
+## P12.5 · Shared motion and visual presets
+
+- Upload, Agent approval and the completed plan editor support full-video minimal and sketch styles. The initial choice is stored with the task for workers. Validated plans hold the active style for subsequent rendering and recovery. Older plans default to minimal.
+- Shared Remotion components provide deterministic underlines, badges, staggered entrances and momentary focus. Chapter ordinals come from explicit single-item headings. Ordinary lists use positional numbering. Contrast cards keep all supplied items. Flow arrows follow the available orientation. A style-only review preserves the scene text, timings and transcript.
+- Local verification passed 256 Python tests including both rendering workflows, approval replanning and style-only review, 15 renderer tests, TypeScript, Remotion build, JavaScript syntax, focused Ruff and offline Agent evaluation. Checked a 300-frame silent side-by-side example, horizontal and vertical flow layouts, long text and browser interactions at 390 and 1280 pixels.
+- Typeface selection depends on installed fonts. Dense text may shrink. Re-rendering replaces the current export. Per-scene preview and editing remain planned for P12.6.
+
 ## Local understanding of personal footage
 
 - The standard workflow, Agent and approval replanning use the same placement function. Explicit terms take priority, then filenames, then optional CPU-only CLIP labels. The visual classifier uses 50 subject descriptions and additional negative examples. A video needs agreement in at least two of three samples from the first three seconds. The renderer keeps the foreground in frame, fills the backdrop with a dimmed, blurred copy, and fades both layers with the source narration intact.

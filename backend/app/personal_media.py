@@ -258,4 +258,24 @@ def place_materials(task_dir: Path, transcript: Transcript, plan: AnimationPlan)
         except PlanningRuleError:
             continue
         used.add(key)
-    return plan
+    return extend_image_slots(plan, transcript)
+
+
+def extend_image_slots(plan: AnimationPlan, transcript: Transcript) -> AnimationPlan:
+    """Give stills reading time without moving speech cues or displacing other scenes."""
+    scenes = sorted(plan.animations, key=lambda scene: scene.start_ms)
+    updated = []
+    for index, scene in enumerate(scenes):
+        params = scene.parameters
+        if (scene.type == "media_visual" and params.enabled
+                and params.desired_asset_kind == "external_image"
+                and scene.end_ms - scene.start_ms < 2500):
+            sentence_end = next((s.end_ms for s in transcript.segments
+                                 if s.start_ms <= scene.start_ms < s.end_ms), scene.end_ms)
+            limit = min(sentence_end, scene.start_ms + 2500)
+            if index + 1 < len(scenes):
+                limit = min(limit, scenes[index + 1].start_ms)
+            if limit > scene.end_ms:
+                scene = scene.model_copy(update={"end_ms": limit})
+        updated.append(scene)
+    return validate_animation_plan(plan.model_copy(update={"animations": updated}), transcript)

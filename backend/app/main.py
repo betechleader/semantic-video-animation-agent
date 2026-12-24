@@ -6,7 +6,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
@@ -19,6 +19,8 @@ from .database import (
     append_task_event,
     begin_latest_plan_undo,
     begin_plan_patch_apply,
+    claim_failed_render,
+    transition_task,
     create_task,
     create_plan_patch,
     decide_plan_patch,
@@ -39,12 +41,16 @@ from .errors import AppError
 from .logging_config import configure_logging
 from .metrics import TaskMetrics, initialize_initial_metrics, read_metrics
 from .media_providers import MediaProviderError, get_media_provider_by_name, load_candidates, manual_candidate, save_candidates
+from .text_pages import schedule_text_pages
+from .motion_selection import initial_style, save_initial_style
 from .personal_media import material_report, place_materials, save_materials
 from .process_control import process_registry
 from .planning_rules import PlanningRuleError, validate_animation_plan
 from .quality import QualityValidationError, validate_animation_safe_areas
 from .providers import TranscriptAnimationPlanningProvider
-from .schemas import AgentApprovalEdit, ApprovalSubtitles, AnimationPlan, KnowledgeSearchRequest, ManualMediaCandidateInput, MediaSearchRequest, PlanPatch, PlanPatchApprovalRequest, PlanPatchPreviewRequest, PlanPatchRejectRequest, ReviewUpdate, Transcript, VideoMetadata
+from .schemas import AgentApprovalEdit, ApprovalReplan, ApprovalSubtitles, MotionStyle, AnimationPlan, KnowledgeSearchRequest, ManualMediaCandidateInput, MediaSearchRequest, PlanPatch, PlanPatchApprovalRequest, PlanPatchPreviewRequest, PlanPatchRejectRequest, ReviewUpdate, Transcript, VideoMetadata
+from .models import TaskStatus
+from .storage_manager import DiskSpaceError, check_space, has_local_source, render_failure_hint, storage_report
 from .storage import StorageService
 from .video import VideoProbeError, probe_video
 from .workflow import start_review_task, start_task
@@ -124,7 +130,7 @@ async def upload_video(
     request: Request,
     file: Annotated[UploadFile | None, File()] = None,
     processing_profile: str = Form("configured"),
-    media_provider: str = Form("mock"),
+    media_provider: str = Form("smart"),
     workflow_mode: str = Form("standard"),
     director_instruction: str | None = Form(None),
     approval_policy: str = Form("never"),
@@ -132,13 +138,15 @@ async def upload_video(
     material_keywords: Annotated[list[str] | None, Form()] = None,
     source_task_id: Annotated[str | None, Form()] = None,
     material_vision: Annotated[bool, Form()] = True,
+    motion_style: Annotated[MotionStyle, Form()] = "minimal",
+    auto_text_pages: Annotated[bool, Form()] = True,
 ) -> dict:
     if workflow_mode not in {"standard", "agent"}:
         raise HTTPException(status_code=422, detail="workflow_mode must be standard or agent")
     if processing_profile not in {"configured", "real", "mock", "ai"}:
         raise HTTPException(status_code=422, detail="processing_profile must be configured, real, ai, or mock")
-    if media_provider not in {"mock", "manual", "knowledge", "wikimedia_commons", "pexels"}:
-        raise HTTPException(status_code=422, detail="media_provider must be mock, manual, knowledge, wikimedia_commons, or pexels")
+    if media_provider not in {"smart", "mock", "manual", "knowledge", "wikimedia_commons", "pexels"}:
+        raise HTTPException(status_code=422, detail="media_provider must be smart, mock, manual, knowledge, wikimedia_commons, or pexels")
     if workflow_mode == "agent" and approval_policy not in {"never", "on_risk", "always"}:
         raise HTTPException(status_code=422, detail="approval_policy must be never, on_risk, or always")
     normalized_instruction = director_instruction.strip() if director_instruction else None
@@ -176,6 +184,10 @@ async def upload_video(
     try:
         await save_mp4(file, source)
         metadata = probe_video(source)
+        _check_render_space(task_dir, metadata)
+        save_initial_style(task_dir, motion_style)
+        if auto_text_pages:
+            (task_dir / "auto_text_pages").touch()
         await save_materials(task_dir, materials or [], material_keywords or [], vision=material_vision)
         create_task(
             task_id,
@@ -221,11 +233,88 @@ async def upload_video(
     }
 
 
+@app.get("/api/storage")
+def storage_usage() -> dict:
+    return storage_report(STORAGE_ROOT)
+
+
+@app.post("/api/storage/cleanup")
+def cleanup_storage(request: Request) -> dict:
+    # A custom header prevents a cross-site HTML form from triggering deletion.
+    if request.headers.get("X-Storage-Action") != "cleanup":
+        raise HTTPException(400, "请从设置页发起清理")
+    return storage_report(STORAGE_ROOT, clean=True)
+
+
+def _check_render_space(directory: Path, metadata: VideoMetadata) -> None:
+    try:
+        check_space(directory, metadata)
+    except DiskSpaceError as exc:
+        raise HTTPException(507, str(exc)) from exc
+
+
+def _retry_available(task_id: str, task: dict) -> bool:
+    if task["status"] != "failed" or not task.get("transcript") or not task.get("plan") or task.get("cancel_requested"):
+        return False
+    if task.get("workflow_mode") == "agent":
+        approval = get_agent_approval(task_id)
+        if approval and approval["status"] not in {"approved", "edited"}:
+            return False
+        if not approval and task.get("approval_policy") == "always":
+            return False
+    try:
+        if str(UUID(task_id)) != task_id or not has_local_source(STORAGE_ROOT / task_id):
+            return False
+    except ValueError:
+        return False
+    return any(e["type"] in {"rendering", "review_rendering"} for e in get_task_events(task_id))
+
+
+@app.post("/api/videos/{task_id}/retry", status_code=202)
+def retry_render(task_id: str, request: Request) -> dict:
+    if request.headers.get("X-Storage-Action") != "retry":
+        raise HTTPException(400, "请从任务页发起重试")
+    task = get_task(task_id)
+    if not task:
+        raise HTTPException(404, "任务不存在")
+    if not _retry_available(task_id, task):
+        raise HTTPException(409, "只能重试已保存原片、字幕和分镜的渲染失败任务")
+    directory = StorageService(STORAGE_ROOT).task_directory(task_id)
+    try:
+        metadata = VideoMetadata.model_validate(task["metadata"])
+        transcript = Transcript.model_validate(task["transcript"])
+        plan = AnimationPlan.model_validate(task["plan"])
+        validate_animation_plan(plan, transcript)
+        if task.get("workflow_mode") == "agent":
+            validate_agent_plan_evidence(plan, transcript)
+        validate_animation_safe_areas(plan, metadata.width, metadata.height)
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(422, "保存的分镜无法通过校验，请重新生成任务") from exc
+    _check_render_space(directory, metadata)
+    cursor = claim_failed_render(task_id)
+    if cursor is None:
+        raise HTTPException(409, "任务已经开始重试")
+    try:
+        _start_patch_render(task_id, task, plan, None)
+    except Exception as exc:
+        transition_task(task_id, TaskStatus.FAILED, "Retry could not start", error="重试启动失败")
+        raise HTTPException(503, "重试启动失败，请稍后再试") from exc
+    return {"task_id": task_id, "status": "rendering", "after_event_id": cursor}
+
+
 @app.get("/api/videos/{task_id}")
 def get_video_task(task_id: str) -> dict:
     task = get_task(task_id)
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
+    if task["status"] == "rendering":
+        # A browser refresh during retry must not replay an earlier failure.
+        cursor = max((e["id"] for e in get_task_events(task_id) if e["type"] == "review_rendering"), default=0)
+        if cursor:
+            return {**task, "after_event_id": cursor}
+    if task["status"] == "failed":
+        return {**task, "retryable": _retry_available(task_id, task),
+                "failure_hint": render_failure_hint(task.get("error"))}
     return task
 
 
@@ -310,6 +399,7 @@ def get_video_agent_approval(task_id: str) -> dict:
     stored = task.get("transcript") or {}
     task_dir = StorageService(STORAGE_ROOT).task_directory(task_id)
     return {**approval, "analysis": stored.get("analysis"),
+            "motion_style": (approval.get("candidate_plan") or {}).get("motion_style") or initial_style(task_dir),
             "materials": material_report(task_dir, approval.get("candidate_plan"), stored),
             "corrections": stored.get("corrections", []), "subtitles": [
         {key: segment[key] for key in ("start_ms", "end_ms", "text")}
@@ -362,11 +452,12 @@ def _review_plan(task_id: str, task: dict, transcript: Transcript, media_provide
         retrieved = retrieve_agent_evidence(RetrieveEvidenceInput(queries=build_evidence_queries(transcript)))
         plan = AnimationPlan.model_validate(ground_candidate_with_evidence(plan.model_dump(), retrieved.evidence, transcript))
     plan = planner.schedule_highlights(plan, transcript)
-    return place_materials(StorageService(STORAGE_ROOT).task_directory(task_id), transcript, plan)
+    directory = StorageService(STORAGE_ROOT).task_directory(task_id)
+    return schedule_text_pages(directory, transcript, place_materials(directory, transcript, plan))
 
 
 @app.post("/api/videos/{task_id}/approval/replan")
-def preview_agent_scenes(task_id: str, edit: ApprovalSubtitles) -> dict:
+def preview_agent_scenes(task_id: str, edit: ApprovalReplan) -> dict:
     """Rebuild a draft locally. Only the explicit edit action can resume rendering."""
     task, approval = _pending_agent_approval(task_id)
     if approval["status"] != "pending" or task["status"] != "awaiting_approval":
@@ -374,10 +465,11 @@ def preview_agent_scenes(task_id: str, edit: ApprovalSubtitles) -> dict:
     transcript = _approval_transcript(task, edit)
     try:
         plan = _review_plan(task_id, task, transcript, task.get("media_provider") or "mock")
+        task_dir = StorageService(STORAGE_ROOT).task_directory(task_id)
+        plan.motion_style = edit.motion_style or initial_style(task_dir)
         validated = _validate_approval_plan({**task, "transcript": transcript.model_dump()}, plan)
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(422, "请检查字幕、时间轴和引用内容。") from exc
-    task_dir = StorageService(STORAGE_ROOT).task_directory(task_id)
     return {"plan": validated.model_dump(),
             "materials": material_report(task_dir, validated.model_dump(), transcript.model_dump())}
 
@@ -735,6 +827,7 @@ def save_review_and_rerender(task_id: str, review: ReviewUpdate) -> dict:
         replan = transcript_changed and not review.keep_plan
         if replan:
             plan = _review_plan(task_id, task, transcript, review.plan.media_provider)
+            plan.motion_style = review.plan.motion_style
         else:
             # Provenance, face detections, and placements are renderer-derived.
             # Never require a browser editor to keep them synchronized with
@@ -747,6 +840,7 @@ def save_review_and_rerender(task_id: str, review: ReviewUpdate) -> dict:
             plan = validate_agent_plan_evidence(plan, transcript)
     except (EvidenceValidationError, PlanningRuleError, RuntimeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    _check_render_space(StorageService(STORAGE_ROOT).task_directory(task_id), VideoMetadata.model_validate(task["metadata"]))
     if not start_review_render(task_id, transcript.model_dump(), plan.model_dump()):
         raise HTTPException(status_code=409, detail="Review edits are only available for completed tasks")
     task_dir = StorageService(STORAGE_ROOT).task_directory(task_id)

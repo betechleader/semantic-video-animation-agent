@@ -27,6 +27,9 @@ def speech(*phrases):
      "timeline", ["今天", "三個月後"]),
     (("清单：/相机、/镜头、/三脚架",), "number_list", ["相机", "镜头", "三脚架"]),
     (("第一/准备材料，/第二/开始拍摄",), "number_list", ["准备材料", "开始拍摄"]),
+    (("第二个方法/是/明确主题",), "number_list", ["明确主题"]),
+    (("第3步/检查字幕",), "number_list", ["检查字幕"]),
+    (("第三個方法/是/精簡標題",), "number_list", ["精簡標題"]),
     (("不是/速度，/而是/质量",), "comparison", ["速度", "质量"]),
 ])
 def test_automatic_selection_matches_both_workflows_without_external_evidence(phrases, kind, items):

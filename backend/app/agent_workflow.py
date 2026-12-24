@@ -30,6 +30,8 @@ from .database import (
     transition_task,
 )
 from .metrics import TaskMetrics, initialize_initial_metrics
+from .text_pages import schedule_text_pages
+from .motion_selection import initial_style
 from .personal_media import place_materials
 from .models import TaskStatus
 from .agent_tools import (
@@ -763,6 +765,8 @@ def _run_node(node: str, context: _RunContext, state: dict) -> dict:
                 }],
             }
         validated_plan = place_materials(context.task_dir, transcript(), AnimationPlan.model_validate(validated))
+        validated_plan.motion_style = initial_style(context.task_dir)
+        validated_plan = schedule_text_pages(context.task_dir, transcript(), validated_plan)
         return {
             **state,
             "plan_candidate": candidate,
@@ -773,7 +777,8 @@ def _run_node(node: str, context: _RunContext, state: dict) -> dict:
         }
     if node == "render":
         context.services.validate_plan_evidence(plan(), transcript())
-        _transition(context, TaskStatus.RENDERING, "Agent is rendering animation and compositing video")
+        _transition(context, TaskStatus.RENDERING, "Agent is rendering animation and compositing video",
+                    transcript=transcript().model_dump(), plan=plan().model_dump())
         transcript_data, plan_data = context.services.render_and_composite_video(
             context.task_dir,
             context.metadata,

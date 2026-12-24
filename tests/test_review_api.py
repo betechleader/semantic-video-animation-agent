@@ -99,6 +99,7 @@ def test_review_api_accepts_candidate_replacement_and_clears_old_audit(tmp_path:
 
 def test_review_api_replans_when_transcript_text_changes(tmp_path: Path, monkeypatch) -> None:
     task_id, transcript, plan = completed_task(tmp_path, monkeypatch)
+    plan["motion_style"] = "sketch"
     transcript["segments"][0]["text"] = "重新改写灰姑娘的故事"
     transcript["full_text"] = transcript["segments"][0]["text"]
     calls = []
@@ -109,6 +110,7 @@ def test_review_api_replans_when_transcript_text_changes(tmp_path: Path, monkeyp
     assert response.status_code == 202, response.text
     assert response.json()["replanned"] is True
     reviewed_transcript, reviewed_plan = calls[0][3], calls[0][4]
+    assert reviewed_plan.motion_style == "sketch"
     assert reviewed_transcript.segments[0].words[0].text == "重新改写灰姑娘的故事"
     assert any("灰姑娘" in animation.trigger_text or "灰姑娘" in str(animation.parameters) for animation in reviewed_plan.animations)
 
@@ -191,3 +193,21 @@ def test_review_keeps_user_title_alongside_caption_change(tmp_path, monkeypatch)
     assert response.json()["replanned"] is False
     assert response.json()["plan"]["animations"][0]["parameters"]["text"] == "精简标题"
     assert response.json()["transcript"]["full_text"] == "新的字幕"
+
+
+def test_style_switch_preserves_existing_cues_and_rejects_unknown_styles(tmp_path, monkeypatch):
+    task_id, transcript, plan = completed_task(tmp_path, monkeypatch)
+    calls = []
+    monkeypatch.setattr(main, "start_review_task", lambda *args: calls.append(args))
+    client = TestClient(main.app)
+    url = f"/api/videos/{task_id}/review"
+    plan.pop("motion_style")
+    assert AnimationPlan.model_validate(plan).motion_style == "minimal"
+    assert client.post("/api/videos", data={"motion_style": "unknown"}).status_code == 422
+    plan["motion_style"] = "unknown"
+    assert client.post(url, json={"transcript": transcript, "plan": plan}).status_code == 422
+    assert not calls
+    plan["motion_style"] = "sketch"
+    response = client.post(url, json={"transcript": transcript, "plan": plan})
+    assert response.status_code == 202 and not response.json()["replanned"]
+    assert calls[0][4].model_dump() == plan

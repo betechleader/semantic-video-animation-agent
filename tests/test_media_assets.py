@@ -123,3 +123,36 @@ def test_planning_rules_reject_duplicate_audit_metadata(tmp_path) -> None:
     invalid = generated.model_copy(update={"media_assets": generated.media_assets + generated.media_assets})
     with pytest.raises(PlanningRuleError, match="audit IDs must be unique"):
         validate_animation_plan(invalid, book_transcript())
+
+
+def test_smart_miss_stays_local_and_upgrades_when_available(tmp_path, monkeypatch):
+    library = tmp_path / "library"
+    library.mkdir()
+    monkeypatch.setattr("backend.app.media_assets.KNOWLEDGE_ASSET_ROOT", library)
+    monkeypatch.setattr("requests.sessions.Session.request", lambda *a, **kw: pytest.fail("network access"))
+    plan = TranscriptAnimationPlanningProvider().plan(book_transcript())
+    plan.media_provider = "smart"
+    fallback = prepare_media_assets(tmp_path, plan)
+    assert fallback.media_assets[0].provider == "original_infographic"
+    (library / "psychology-and-life-reference.png").write_bytes(b"local")
+    upgraded = prepare_media_assets(tmp_path, fallback)
+    assert upgraded.media_assets[0].provider == "curated_user_reference"
+
+
+def test_picture_reading_time_respects_cues_and_neighbors():
+    from backend.app.personal_media import extend_image_slots
+
+    transcript = book_transcript()
+    plan = TranscriptAnimationPlanningProvider().plan(transcript)
+    image = plan.animations[0]
+    image.end_ms = 1980
+    extended = extend_image_slots(plan, transcript)
+    assert extended.animations[0].end_ms == 3500
+    assert image.end_ms == 1980
+    second = image.model_copy(deep=True, update={"id": "animation_901", "start_ms": 2600, "end_ms": 3200})
+    second.parameters.asset_id = "media_901"
+    plan.animations.append(second)
+    clipped = extend_image_slots(plan, transcript)
+    assert [(a.start_ms, a.end_ms) for a in clipped.animations] == [(1000, 2600), (2600, 4000)]
+    image.parameters.desired_asset_kind = "external_video"
+    assert extend_image_slots(plan, transcript).animations[0].end_ms == 1980

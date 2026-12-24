@@ -125,8 +125,9 @@ def test_automatic_candidate_selection_rejects_unrelated_portrait() -> None:
         ("Cinderella fairy tale illustration", "cinderella-original.png", "curated_original"),
     ],
 )
+@pytest.mark.parametrize("mode", ["smart", "knowledge"])
 def test_knowledge_provider_prefers_exact_local_entity_assets(
-    tmp_path, monkeypatch, query: str, filename: str, expected_provider: str,
+    tmp_path, monkeypatch, mode, query: str, filename: str, expected_provider: str,
 ) -> None:
     asset_root = tmp_path / "curated"
     asset_root.mkdir()
@@ -136,7 +137,7 @@ def test_knowledge_provider_prefers_exact_local_entity_assets(
 
     raw_plan = TranscriptAnimationPlanningProvider().plan(source_transcript())
     data = raw_plan.model_dump()
-    data["media_provider"] = "knowledge"
+    data["media_provider"] = mode
     data["animations"][0]["parameters"]["search_query"] = query
     plan = AnimationPlan.model_validate(data)
 
